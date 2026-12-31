@@ -1,4 +1,4 @@
-import type { Point } from "../geom/point.js";
+import type { Box, Point } from "../geom/point.js";
 import type { TextLine } from "./strokeSource.js";
 
 /** Distance between baselines, in em. */
@@ -9,14 +9,6 @@ const EDGE_MARGIN = 1;
 const FINDER_ZONE = 9;
 /** Upper bound on the em size as a share of the symbol, so one letter does not fill it. */
 const MAX_EM_SHARE = 0.5;
-
-/** A rectangle in module units. */
-export interface Box {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
-}
 
 export interface PlacedText {
   /** Strokes in module coordinates. */
@@ -47,7 +39,8 @@ function inkOf(line: TextLine, baseline: number): LineInk | undefined {
     }
   }
   if (x0 > x1) return undefined;
-  return { strokes: line.strokes, baseline, box: { x0, y0, x1, y1 } };
+  const strokes = line.strokes.filter((stroke) => stroke.length > 0);
+  return { strokes, baseline, box: { x0, y0, x1, y1 } };
 }
 
 /**

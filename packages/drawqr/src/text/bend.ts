@@ -64,6 +64,8 @@ export function bendText(
   matrix: BitMatrix,
 ): BentText {
   const radius = strokeWidth / 2 + CENTRE_MARGIN + SLACK;
+  // Everything below relies on a circle staying inside its own module.
+  if (!(radius < 0.5)) throw new RangeError("stroke too wide to pass between module centres");
   const size = matrix.size;
 
   /** The light centre whose circle contains `p`, if any. There is at most one. */
@@ -120,6 +122,7 @@ export function bendText(
   let total = 0;
   const bent = strokes.map((stroke) => {
     const original = resample(stroke, STEP);
+    if (original.length === 0) return [];
     const length = Math.max(pathLength(original), STEP);
     total += length;
     const inside = original.filter((p) => circleAt(p) !== undefined).length;

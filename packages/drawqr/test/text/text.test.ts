@@ -170,6 +170,22 @@ describe("bendText", () => {
     expect(strokes[0]).toHaveLength(5);
   });
 
+  it("ignores empty strokes and refuses widths it cannot route", () => {
+    const line = [
+      [1.5, 2.5],
+      [3.5, 2.5],
+    ] as const;
+    const { strokes, bentRatio } = bendText([[], line], 0.6, new BitMatrix(5));
+    expect(strokes[0]).toEqual([]);
+    expect(bentRatio).toBeGreaterThan(0);
+    expect(() => bendText([line], 0.9, new BitMatrix(5))).toThrow(RangeError);
+  });
+
+  it("drops empty strokes during layout", () => {
+    const placed = layoutText([{ strokes: [[], ...boxes(1).strokes] }], 25, 0.6);
+    expect(placed.strokes).toHaveLength(1);
+  });
+
   it("reports how much of the text moved", () => {
     const placed = layoutText([boxes(3)], 25, 0.6);
     const { bentRatio } = bendText(placed.strokes, 0.6, new BitMatrix(25));
