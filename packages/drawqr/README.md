@@ -2,7 +2,7 @@
 
 > Draw scannable QR codes with words in any language.
 
-The engine of [drawqr.js](../../README.md): it encodes your data, lays words
+The engine of drawqr.js: it encodes your data, lays words
 and pictures over the modules, chooses the padding bits that suit them, and
 returns a drawing you can render as SVG. No runtime dependencies, no DOM.
 

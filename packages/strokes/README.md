@@ -1,6 +1,6 @@
 # drawqr-strokes
 
-Turns font files into strokes for [drawqr](../../README.md).
+Turns font files into strokes for drawqr.
 
 ```sh
 npm install drawqr drawqr-strokes
