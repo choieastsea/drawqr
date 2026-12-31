@@ -24,7 +24,8 @@ const svg = toSvg(drawing, { text: "#b01a16" });
 ```
 
 The full documentation, including the API reference and how to write a
-concept, is in the repository README.
+concept, is in the
+[repository README](https://github.com/choieastsea/drawqr#readme).
 
 Pre-release: the API can change in any 0.x version. Scan the result with a
 real phone before you print it.

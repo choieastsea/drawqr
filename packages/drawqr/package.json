@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "description": "Draw scannable QR codes with words in any language.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/choieastsea/drawqr.git",
+    "directory": "packages/drawqr"
+  },
+  "homepage": "https://github.com/choieastsea/drawqr#readme",
+  "bugs": "https://github.com/choieastsea/drawqr/issues",
   "type": "module",
   "sideEffects": false,
   "exports": {

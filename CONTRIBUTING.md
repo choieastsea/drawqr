@@ -31,8 +31,8 @@ approach before you write code.
 You need Node.js 22 or newer.
 
 ```sh
-git clone https://github.com/<owner>/drawqr.js.git
-cd drawqr.js
+git clone https://github.com/choieastsea/drawqr.git
+cd drawqr
 npm install
 npm test
 ```
@@ -143,6 +143,12 @@ Keep a pull request to one thing. Split it if it does two.
 Do not paste code from other QR art projects, even permissively licensed ones.
 If an idea came from a paper or a project, link it in the pull request so it
 can be credited.
+
+## Conduct and security
+
+Everyone taking part follows the [Code of Conduct](./CODE_OF_CONDUCT.md).
+Report a security problem privately, as [SECURITY.md](./SECURITY.md) says,
+not in an issue.
 
 ## License
 
