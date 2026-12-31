@@ -8,12 +8,14 @@ const STEP = 0.1;
 const SLACK = 0.03;
 /** Points closer than this to the line through their neighbours are dropped from the result. */
 const SIMPLIFY = 0.01;
+/** A point counts as bent when it has to move at least this far, in modules. Less is not visible. */
+const BENT_DISTANCE = 0.15;
 /** A stroke moved out of one circle can land in the next; this bounds the retries. */
 const MAX_PASSES = 3;
 
 export interface BentText {
   readonly strokes: Point[][];
-  /** Share of the stroke length that had to leave its place. */
+  /** Share of the stroke length that had to move visibly to clear a light centre. */
   readonly bentRatio: number;
 }
 
@@ -125,8 +127,11 @@ export function bendText(
     if (original.length === 0) return [];
     const length = Math.max(pathLength(original), STEP);
     total += length;
-    const inside = original.filter((p) => circleAt(p) !== undefined).length;
-    moved += length * (inside / original.length);
+    const deep = original.filter((p) => {
+      const circle = circleAt(p);
+      return circle && Math.hypot(p[0] - circle.x, p[1] - circle.y) < radius - BENT_DISTANCE;
+    }).length;
+    moved += length * (deep / original.length);
 
     let points: Point[] = original;
     for (let pass = 0; pass < MAX_PASSES; pass++) {

@@ -4,14 +4,20 @@ import { distanceToSegment, type Point } from "../geom/point.js";
 
 /** Weight of "dark" under a stroke. The heaviest wish: every miss bends a letter. */
 export const TEXT_INK_WEIGHT = 4;
-/** Weight of "light" beside a stroke, which keeps letters from drowning in modules. */
+/** Weight of "light" right beside a stroke, which keeps letters from drowning in modules. */
 export const TEXT_HALO_WEIGHT = 2;
-/** How far from a stroke, in modules, the surroundings are asked to stay light. */
-const HALO = 1.3;
+/** Within this distance of a stroke, in modules, light is wanted at full weight. */
+const HALO_NEAR = 1.3;
+/**
+ * Beyond `HALO_NEAR` the wish fades out, reaching nothing here. Fading by
+ * distance means spare padding clears the space nearest the letters first,
+ * evenly across the text, instead of wherever the bit order happens to start.
+ */
+const HALO_FAR = 3;
 
 /**
  * Asks for dark modules where strokes solidly cover a centre and light ones
- * around them. A centre that a stroke only grazes is asked to be light, so
+ * around them, less insistently with distance. A centre that a stroke only grazes is asked to be light, so
  * the stroke needs the smallest nudge to clear it.
  */
 export function wishForText(
@@ -25,10 +31,10 @@ export function wishForText(
     for (let i = stroke.length === 1 ? 0 : 1; i < stroke.length; i++) {
       const a = stroke[Math.max(0, i - 1)] as Point;
       const b = stroke[i] as Point;
-      const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0]) - HALO));
-      const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]) - HALO));
-      const x1 = Math.min(size - 1, Math.floor(Math.max(a[0], b[0]) + HALO));
-      const y1 = Math.min(size - 1, Math.floor(Math.max(a[1], b[1]) + HALO));
+      const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0]) - HALO_FAR));
+      const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]) - HALO_FAR));
+      const x1 = Math.min(size - 1, Math.floor(Math.max(a[0], b[0]) + HALO_FAR));
+      const y1 = Math.min(size - 1, Math.floor(Math.max(a[1], b[1]) + HALO_FAR));
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
           const d = distanceToSegment([x + 0.5, y + 0.5], a, b);
@@ -42,7 +48,10 @@ export function wishForText(
     for (let x = 0; x < size; x++) {
       const d = nearest[y * size + x] as number;
       if (d <= solid) target.want(x, y, true, TEXT_INK_WEIGHT);
-      else if (d <= HALO) target.want(x, y, false, TEXT_HALO_WEIGHT);
+      else if (d <= HALO_NEAR) target.want(x, y, false, TEXT_HALO_WEIGHT);
+      else if (d < HALO_FAR) {
+        target.want(x, y, false, (TEXT_HALO_WEIGHT * (HALO_FAR - d)) / (HALO_FAR - HALO_NEAR));
+      }
     }
   }
 }

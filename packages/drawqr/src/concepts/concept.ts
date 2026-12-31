@@ -5,7 +5,7 @@ import type { Mark } from "../geom/shapes.js";
 export interface ConceptContext {
   /** Modules per side. */
   readonly size: number;
-  /** Line width chosen by the caller, in modules. */
+  /** Line width chosen by the caller, in modules. The engine guarantees 0.4 to 0.6. */
   readonly strokeWidth: number;
   /** The only source of randomness a concept may use. */
   readonly rng: Rng;

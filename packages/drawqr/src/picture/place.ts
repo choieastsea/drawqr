@@ -35,6 +35,7 @@ function functionCounter(layout: SymbolLayout): (box: Box) => number {
  * positions that contain no function module and avoid the boxes in `taken`
  * and each other. Function modules cannot change colour, so a picture over
  * them would be cut to pieces. Stops early when no free position is left.
+ * Returns the areas of each placed picture.
  */
 export function placePictures(
   pictures: readonly Picture[],
@@ -42,13 +43,13 @@ export function placePictures(
   layout: SymbolLayout,
   taken: readonly Box[],
   rng: Rng,
-): Area[] {
+): Area[][] {
   const size = layout.size;
   const side = Math.max(3, Math.round(size * PICTURE_SHARE));
   const functionModules = functionCounter(layout);
   const blocked = [...taken];
 
-  const areas: Area[] = [];
+  const placed: Area[][] = [];
   for (let n = 0; n < count && pictures.length > 0; n++) {
     const free: Box[] = [];
     for (let y = 1; y + side <= size - 1; y++) {
@@ -60,8 +61,8 @@ export function placePictures(
     }
     const box = free[rng.int(free.length)];
     if (!box) break;
-    areas.push(...pictureAreas(pictures[n % pictures.length] as Picture, box));
+    placed.push(pictureAreas(pictures[n % pictures.length] as Picture, box));
     blocked.push(grow(box, SPACING));
   }
-  return areas;
+  return placed;
 }

@@ -103,8 +103,8 @@ describe("placePictures", () => {
   it("keeps pictures off function patterns, taken boxes and each other", () => {
     const taken = [{ x0: 9, y0: 14, x1: 32, y1: 27 }];
     for (let seed = 0; seed < 30; seed++) {
-      const boxes = placePictures([heart, star], 4, layout, taken, new Rng(seed)).map((area) =>
-        bounds(area.rings),
+      const boxes = placePictures([heart, star], 4, layout, taken, new Rng(seed)).map((areas) =>
+        bounds(areas.flatMap((area) => area.rings)),
       );
       expect(boxes.length).toBeGreaterThan(0);
       for (const [i, box] of boxes.entries()) {
@@ -122,8 +122,8 @@ describe("placePictures", () => {
   it("stays off version information on larger symbols", () => {
     const large = new SymbolLayout(10);
     for (let seed = 0; seed < 30; seed++) {
-      for (const area of placePictures([star], 6, large, [], new Rng(seed))) {
-        const box = bounds(area.rings);
+      for (const areas of placePictures([star], 6, large, [], new Rng(seed))) {
+        const box = bounds(areas.flatMap((area) => area.rings));
         for (let y = Math.floor(box.y0); y < box.y1; y++) {
           for (let x = Math.floor(box.x0); x < box.x1; x++) {
             expect(large.isFunction(x, y), `${x},${y}`).toBe(false);
@@ -143,8 +143,9 @@ describe("placePictures", () => {
     const run = (seed: number) => placePictures([heart, star], 3, layout, [], new Rng(seed));
     expect(run(2)).toEqual(run(2));
     expect(run(2)).not.toEqual(run(3));
-    expect(run(2)[0]?.rings[0]?.length).toBe(run(2)[2]?.rings[0]?.length);
-    expect(run(2)[0]?.rings[0]?.length).not.toBe(run(2)[1]?.rings[0]?.length);
+    const points = (i: number) => run(2)[i]?.[0]?.rings[0]?.length;
+    expect(points(0)).toBe(points(2));
+    expect(points(0)).not.toBe(points(1));
   });
 });
 

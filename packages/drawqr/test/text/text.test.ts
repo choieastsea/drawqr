@@ -113,7 +113,9 @@ describe("wishForText", () => {
     expect(target.weightAt(at(4, 4))).toBeGreaterThan(target.weightAt(at(4, 3)));
     expect(target.weightAt(at(4, 3))).toBeGreaterThan(0);
     expect(target.darkAt(at(4, 3))).toBe(false);
-    expect(target.weightAt(at(4, 1))).toBe(0);
+    expect(target.weightAt(at(4, 2))).toBeLessThan(target.weightAt(at(4, 3)));
+    expect(target.weightAt(at(4, 2))).toBeGreaterThan(0);
+    expect(target.weightAt(at(4, 0))).toBe(0);
   });
 
   it("asks for light where a stroke only grazes the centre", () => {
@@ -189,7 +191,7 @@ describe("bendText", () => {
   it("reports how much of the text moved", () => {
     const placed = layoutText([boxes(3)], 25, 0.6);
     const { bentRatio } = bendText(placed.strokes, 0.6, new BitMatrix(25));
-    expect(bentRatio).toBeGreaterThan(0.2);
+    expect(bentRatio).toBeGreaterThan(0.1);
     expect(bentRatio).toBeLessThanOrEqual(1);
   });
 
