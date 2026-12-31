@@ -61,33 +61,33 @@ Changing colours does not need a new layout. Call `toSvg` again with the same
 
 ### `createQr(input): Promise<QrResult>`
 
-| Option         | Type                          | Default           | Meaning                                                       |
-| -------------- | ----------------------------- | ----------------- | ------------------------------------------------------------- |
-| `data`         | `string \| Uint8Array`        | required          | What the symbol encodes. Strings are stored as UTF-8.         |
-| `text`         | `string`                      | none              | The visible words. Lines are separated with `\n`.             |
-| `strokes`      | `StrokeSource`                | none              | How `text` becomes strokes. Required when `text` is set.      |
-| `concept`      | `Concept`                     | `concepts.doodle` | How modules not covered by text or pictures are drawn.        |
-| `fit`          | `"bend" \| "keep" \| "auto"`  | `"auto"`          | Bend strokes around light modules, or keep them and cut dots. |
-| `pictures`     | `Picture[]`                   | `[]`              | Filled shapes placed among the modules.                       |
-| `pictureCount` | `number`                      | `pictures.length` | How many pictures to place.                                   |
-| `strokeWidth`  | `number`                      | `0.6`             | Line width in modules, from 0.4 to 0.6.                       |
-| `level`        | `"L" \| "M"`                  | `"L"`             | Error correction level.                                       |
-| `version`      | `number`                      | smallest ≥ 6      | QR version, 1 to 40.                                          |
-| `seed`         | `number`                      | derived from input | Controls every random choice.                                |
+| Option         | Type                         | Default            | Meaning                                                       |
+| -------------- | ---------------------------- | ------------------ | ------------------------------------------------------------- |
+| `data`         | `string \| Uint8Array`       | required           | What the symbol encodes. Strings are stored as UTF-8.         |
+| `text`         | `string`                     | none               | The visible words. Lines are separated with `\n`.             |
+| `strokes`      | `StrokeSource`               | none               | How `text` becomes strokes. Required when `text` is set.      |
+| `concept`      | `Concept`                    | `concepts.doodle`  | How modules not covered by text or pictures are drawn.        |
+| `fit`          | `"bend" \| "keep" \| "auto"` | `"auto"`           | Bend strokes around light modules, or keep them and cut dots. |
+| `pictures`     | `Picture[]`                  | `[]`               | Filled shapes placed among the modules.                       |
+| `pictureCount` | `number`                     | `pictures.length`  | How many pictures to place.                                   |
+| `strokeWidth`  | `number`                     | `0.6`              | Line width in modules, from 0.4 to 0.6.                       |
+| `level`        | `"L" \| "M"`                 | `"L"`              | Error correction level.                                       |
+| `version`      | `number`                     | smallest ≥ 6       | QR version, 1 to 40.                                          |
+| `seed`         | `number`                     | derived from input | Controls every random choice.                                 |
 
 The result is `{ drawing, report }`. `report` describes what happened:
 
 ```ts
 interface Report {
-  bytes: number;        // size of the encoded data
-  maxBytes: number;     // capacity of the chosen version and level
+  bytes: number; // size of the encoded data
+  maxBytes: number; // capacity of the chosen version and level
   version: number;
   mask: number;
   seed: number;
   fit: "bend" | "keep"; // the mode that was actually used
-  bentRatio: number;    // share of the text that had to move
-  letterSize: number;   // height of one em, in modules
-  warnings: Warning[];  // "TEXT_TOO_SMALL" | "STROKES_TOO_DENSE" | "TOO_MUCH_BENDING"
+  bentRatio: number; // share of the text that had to move
+  letterSize: number; // height of one em, in modules
+  warnings: Warning[]; // "TEXT_TOO_SMALL" | "STROKES_TOO_DENSE" | "TOO_MUCH_BENDING"
 }
 ```
 
@@ -130,7 +130,14 @@ export const dots: Concept = {
     for (let y = 0; y < size; y++)
       for (let x = 0; x < size; x++)
         if (needsInk(x, y))
-          marks.push({ type: "stroke", width: strokeWidth, points: [[x + 0.5, y + 0.5], [x + 0.52, y + 0.5]] });
+          marks.push({
+            type: "stroke",
+            width: strokeWidth,
+            points: [
+              [x + 0.5, y + 0.5],
+              [x + 0.52, y + 0.5],
+            ],
+          });
     return marks;
   },
 };
@@ -163,11 +170,11 @@ the symbol.
 
 ## Packages
 
-| Package                                 | Purpose                                          |
-| --------------------------------------- | ------------------------------------------------ |
-| [`drawqr`](./packages/drawqr)           | The engine. No runtime dependencies.             |
-| [`drawqr-strokes`](./packages/strokes)  | Font file to strokes, for any script.            |
-| [`drawqr-testkit`](./packages/testkit)  | Decoders and image degradations used in tests.   |
+| Package                                | Purpose                                        |
+| -------------------------------------- | ---------------------------------------------- |
+| [`drawqr`](./packages/drawqr)          | The engine. No runtime dependencies.           |
+| [`drawqr-strokes`](./packages/strokes) | Font file to strokes, for any script.          |
+| [`drawqr-testkit`](./packages/testkit) | Decoders and image degradations used in tests. |
 
 ## Contributing
 

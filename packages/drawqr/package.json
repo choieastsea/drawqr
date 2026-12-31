@@ -1,0 +1,41 @@
+{
+  "name": "drawqr",
+  "version": "0.0.0",
+  "description": "Draw scannable QR codes with words in any language.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json"
+  },
+  "keywords": [
+    "qr",
+    "qrcode",
+    "svg",
+    "art",
+    "handwriting",
+    "generator"
+  ],
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
+    "@types/qrcode": "^1.5.5"
+  }
+}
