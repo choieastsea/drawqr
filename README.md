@@ -11,6 +11,17 @@ process, in Node or in the browser, and returns SVG.
 > checked against software decoders only. Scan the result with a real phone
 > before you print it.
 
+- [Features](#features)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Data size and error correction](#data-size-and-error-correction)
+- [API](#api)
+- [Extending](#extending)
+- [Scanner compatibility](#scanner-compatibility)
+- [Packages](#packages)
+- [Contributing](#contributing)
+- [License](#license)
+
 ## Features
 
 - **Words inside the symbol.** Text is converted to strokes and laid over the
@@ -62,6 +73,28 @@ Changing colours does not need a new layout. Call `toSvg` again with the same
 To try it in a browser, clone the repository and run `npm install` and
 `npm run example`.
 
+## Data size and error correction
+
+The engine draws by choosing the padding that follows your data, so the less
+data a symbol holds, the more of it can be steered. Aim for 40 bytes or fewer.
+A symbol close to its capacity still scans, but the modules around the
+letters can no longer be cleared.
+
+Data is stored in byte mode. The version is the smallest one from 6 upward
+that holds the data, unless you set `version`.
+
+| Version | Modules per side | Bytes at `L` | Bytes at `M` |
+| ------- | ---------------- | ------------ | ------------ |
+| 6       | 41               | 134          | 106          |
+| 10      | 57               | 271          | 213          |
+| 15      | 77               | 520          | 412          |
+| 20      | 97               | 858          | 666          |
+| 40      | 177              | 2953         | 2331         |
+
+Levels `Q` and `H` are not offered. They give more of the symbol to error
+correction, which the drawing never relies on, and leave fewer padding bits
+to steer.
+
 ## API
 
 ### `createQr(input): Promise<QrResult>`
@@ -103,10 +136,6 @@ Problems that cannot be fixed throw a `DrawQrError` with a `code`:
 `DATA_TOO_LONG`, `MISSING_GLYPH` (with the characters in `error.missing`),
 `INVALID_OPTION`, `CONCEPT_INVALID`. Quality problems are reported as warnings
 and never throw.
-
-Short data leaves more padding to steer, so the words come out cleaner. Aim
-for 40 bytes or fewer; a symbol close to its capacity still scans, but the
-modules around the letters can no longer be cleared.
 
 ### `toSvg(drawing, colors?): string`
 

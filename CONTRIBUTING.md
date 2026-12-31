@@ -17,6 +17,15 @@ merged.
 For anything larger than a bug fix, open an issue first so we can agree on the
 approach before you write code.
 
+## Reporting a bug
+
+- One problem per issue.
+- Give the smallest input that shows it: the object you passed to `createQr`,
+  including `seed`, and the drawqr version. The engine is deterministic, so
+  that is enough for us to reproduce the drawing.
+- For a symbol that does not scan, add the device, the camera or scanner app,
+  and how the symbol was shown (screen or print, and its size).
+
 ## Setup
 
 You need Node.js 20 or newer.
@@ -81,6 +90,29 @@ We would rather have a small engine than a flexible one.
 - Keep changes inside one stage when you can. If a change touches three
   stages, the design probably needs discussion first.
 
+Before you propose a new option, check whether the problem can be solved with
+a better default, with an option that already exists, or with a concept,
+stroke source or picture outside the engine.
+
+`packages/drawqr` takes no runtime dependency. For the other packages, a new
+dependency needs a reason in the pull request: what it does that a few lines
+of our own code would not, and how much it adds to the install.
+
+Refactors that only change style are not accepted. A refactor is welcome when
+it makes a fix or a feature simpler, as its own commit.
+
+## AI assistance
+
+You may use AI tools. Two things are required:
+
+- Say in the pull request how you used them, for example "written mostly by
+  an agent, reviewed by me" or "used to explain the fit stage only".
+- Submit only what you understand and can explain. Issues, pull request
+  descriptions and review replies are written in your own words.
+
+Do not ask an agent to hunt the codebase for bugs to report. Report problems
+you ran into while using drawqr.
+
 ## Commit messages
 
 We use [Conventional Commits](https://www.conventionalcommits.org/) in English.
@@ -101,6 +133,10 @@ logical change, with its tests.
 - [ ] Public API changes are reflected in `README.md`.
 - [ ] No new runtime dependency in `packages/drawqr`.
 - [ ] For changes to drawing: you scanned a few results with a phone.
+- [ ] The description lists the commands you ran and what they printed, and
+      discloses any AI assistance.
+
+Keep a pull request to one thing. Split it if it does two.
 
 ## Borrowed code
 

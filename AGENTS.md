@@ -22,6 +22,16 @@ Run `npm run typecheck && npm test && npm run lint` before every commit. To run
 one test file: `npx vitest run packages/drawqr/test/qr/qr.test.ts`. Tests import
 sibling packages from source (see `vitest.config.ts`), so they need no build.
 
+## Working method
+
+- Read the stage you are changing and its tests before editing. Do not assume
+  a function, option or constant exists; open the file.
+- A bug fix comes with a test that fails without the fix.
+- Run the narrowest test first (`npx vitest run <file>`), then the full set.
+- State only what you ran. If a check was skipped or a result was not
+  verified on a phone, say so in your report.
+- Leave changes you did not make alone.
+
 ## Layout
 
 ```
@@ -161,6 +171,15 @@ testkit scan prints, not only at whether it passes.
   `render`, `payload`, `api`, `strokes`, `testkit`, `examples`, `docs`, `repo`.
 - One logical unit per commit. Tests travel with the code they cover.
 - No `Co-authored-by` trailers and no tool attribution lines.
+
+## Pull requests and issues
+
+- Do not open, comment on or mark ready a pull request or an issue unless the
+  person you work for has read the text and approved it.
+- Pull request descriptions say how much of the change was written with AI
+  assistance. See [CONTRIBUTING.md](./CONTRIBUTING.md#ai-assistance).
+- This is a public repository. Keep private names, paths, URLs and
+  credentials out of code, fixtures, commit messages and pull requests.
 
 ## Do not
 
