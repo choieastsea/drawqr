@@ -7,6 +7,12 @@ export interface ConceptContext {
   readonly size: number;
   /** Line width chosen by the caller, in modules. The engine guarantees 0.4 to 0.6. */
   readonly strokeWidth: number;
+  /**
+   * Diameter, in modules, for a mark that covers one module on its own. It is
+   * larger than `strokeWidth` because a lone dot is the first thing a blurred
+   * photo loses.
+   */
+  readonly dotWidth: number;
   /** The only source of randomness a concept may use. */
   readonly rng: Rng;
   /** Whether module `(x, y)` is dark in the finished symbol. False outside the grid. */

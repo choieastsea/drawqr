@@ -26,6 +26,12 @@ import { verify } from "./verify/verify.js";
 /** Line widths, in modules, that stay solid on a centre and still pass between two. */
 const MIN_STROKE_WIDTH = 0.4;
 const MAX_STROKE_WIDTH = 0.6;
+/**
+ * Diameter of a mark that stands alone on one module. At 0.6 a blurred dot
+ * read as light often enough to use up the error correction; at 0.8 it does
+ * not, and the dot still stays clear of the neighbouring centres.
+ */
+const DOT_WIDTH = 0.8;
 /** Radius of the hole cut where ink would cover a light centre. */
 const GAP_RADIUS = 0.3;
 /** In `auto` mode, text that would bend more than this share is kept straight and dotted instead. */
@@ -257,6 +263,7 @@ export async function createQr(input: QrInput): Promise<QrResult> {
   const marks = settings.concept.draw({
     size,
     strokeWidth,
+    dotWidth: DOT_WIDTH,
     rng: conceptRng,
     isDark: (x, y) => matrix.get(x, y),
     needsInk: (x, y) => matrix.get(x, y) && index.centre(x, y) !== "ink",

@@ -306,18 +306,22 @@ module that needs ink and keep ink off the centre of every light module, and
 it must stay inside the symbol. The engine checks all of it and throws
 `CONCEPT_INVALID` otherwise.
 
+Draw lines `strokeWidth` wide. Draw a mark that covers a single module on its
+own `dotWidth` wide: it is larger, because a small lone dot is the first thing
+a blurred photo loses.
+
 ```ts
 import type { Concept, Mark } from "drawqr";
 
 export const dots: Concept = {
   name: "dots",
-  draw({ size, strokeWidth, needsInk }) {
+  draw({ size, dotWidth, needsInk }) {
     const marks: Mark[] = [];
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         // A stroke with one point is a dot, because line caps are round.
         if (needsInk(x, y))
-          marks.push({ type: "stroke", width: strokeWidth, points: [[x + 0.5, y + 0.5]] });
+          marks.push({ type: "stroke", width: dotWidth, points: [[x + 0.5, y + 0.5]] });
       }
     }
     return marks;
@@ -352,10 +356,10 @@ the symbol.
   rotating.
 - OpenCV's detector is reported not to read decorated symbols. Scanners built
   on it are out of scope.
-- Coloured ink narrows the margin. In our runs with Korean text, black ink
-  was read in every case, while dark colours with a contrast above 7 failed
-  jsQR on the blurred image in a share of seeds. Use black, or test the exact
-  symbol, when it will be shown small or printed.
+- Coloured ink narrows the margin, because a blurred mark in a lighter
+  colour is closer to the background. The test suite includes a run with
+  dark green text and off-black modules. Keep every ink dark, and test the
+  exact symbol when it will be shown small or printed.
 - Phone cameras use their own decoders, which this project has not been
   tested with yet. Test on real devices.
 

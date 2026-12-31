@@ -55,7 +55,7 @@ function smooth(points: readonly Point[]): Point[] {
  */
 export const doodle: Concept = {
   name: "doodle",
-  draw({ size, strokeWidth, rng, needsInk }) {
+  draw({ size, strokeWidth, dotWidth, rng, needsInk }) {
     const visited = new Uint8Array(size * size);
     const open = (x: number, y: number) => needsInk(x, y) && visited[y * size + x] === 0;
     const marks: Mark[] = [];
@@ -84,7 +84,8 @@ export const doodle: Concept = {
           cy + 0.5 + rng.range(-JITTER, JITTER),
         ],
       );
-      marks.push({ type: "stroke", width: strokeWidth, points: smooth(points) });
+      const width = points.length === 1 ? dotWidth : strokeWidth;
+      marks.push({ type: "stroke", width, points: smooth(points) });
     };
 
     // Start at loose ends first, so walks run along chains instead of cutting them in two.

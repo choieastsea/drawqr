@@ -113,9 +113,14 @@ Two findings are encoded in constants; do not change them without running
 - A module must be asked to be dark when a stroke runs anywhere through it
   (`INK_REACH` in `text/wishes.ts`). Leaving grazed modules light put ink on
   their edge, and both decoders then failed every blurred image.
-- Thin marks are fine. Bars and dots 0.6 modules wide decode under blur as
-  well as squares do; the damage came from ink near light centres, not from
-  low ink coverage of dark ones.
+- Thin lines are fine, lone dots are not. A dot 0.6 modules wide fades under
+  blur until jsQR reads it as light. With black ink the symbol still decoded,
+  but only because error correction absorbed it: 6 to 9 of the 9 codewords a
+  block can lose were already gone, and any lighter ink tipped it over. A
+  mark that stands alone is drawn 0.8 wide (`DOT_WIDTH` in `createQr.ts`,
+  passed to concepts as `dotWidth`), which brought that down to 2 or 3.
+- A passing scan can hide a thin margin. The scan test therefore also runs
+  with coloured ink, which fails first.
 
 When you change how anything is drawn, look at the per-condition rates the
 testkit scan prints, not only at whether it passes.

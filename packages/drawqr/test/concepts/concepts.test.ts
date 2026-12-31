@@ -14,7 +14,14 @@ function draw(concept: Concept, size: number, seed: number, strokeWidth: number)
   for (let i = 0; i < modules.length; i++) modules[i] = rng.next() < 0.5 ? 1 : 0;
   const isDark = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < size && y < size && modules[y * size + x] === 1;
-  const marks = concept.draw({ size, strokeWidth, rng: rng.fork(), isDark, needsInk: isDark });
+  const marks = concept.draw({
+    size,
+    strokeWidth,
+    dotWidth: 0.8,
+    rng: rng.fork(),
+    isDark,
+    needsInk: isDark,
+  });
   return { size, modules, gaps: [], shapes: marks.map((mark) => toShape(mark, "module")) };
 }
 
@@ -33,7 +40,14 @@ describe.each([bars, doodle])("concept $name", (concept) => {
 
   it("draws nothing when nothing needs ink", () => {
     const none = () => false;
-    const context = { size: 9, strokeWidth: 0.6, rng: new Rng(1), isDark: none, needsInk: none };
+    const context = {
+      size: 9,
+      strokeWidth: 0.6,
+      dotWidth: 0.8,
+      rng: new Rng(1),
+      isDark: none,
+      needsInk: none,
+    };
     expect(concept.draw(context)).toEqual([]);
   });
 
@@ -41,6 +55,7 @@ describe.each([bars, doodle])("concept $name", (concept) => {
     const context = {
       size: 3,
       strokeWidth: 0.6,
+      dotWidth: 0.8,
       rng: new Rng(1),
       isDark: () => true,
       needsInk: (x: number, y: number) => x === 1 && y === 1,
@@ -56,12 +71,13 @@ describe.each([bars, doodle])("concept $name", (concept) => {
 });
 
 describe("bars", () => {
-  it("joins a run into one stroke and breaks at light modules", () => {
+  it("joins a run into one stroke and draws a lone module as a larger dot", () => {
     const row = [1, 1, 1, 0, 1];
     const needsInk = (x: number, y: number) => y === 0 && row[x] === 1;
     const marks = bars.draw({
       size: 5,
       strokeWidth: 0.6,
+      dotWidth: 0.8,
       rng: new Rng(1),
       isDark: needsInk,
       needsInk,
@@ -75,7 +91,7 @@ describe("bars", () => {
           [2.5, 0.5],
         ],
       },
-      { type: "stroke", width: 0.6, points: [[4.5, 0.5]] },
+      { type: "stroke", width: 0.8, points: [[4.5, 0.5]] },
     ]);
   });
 });
