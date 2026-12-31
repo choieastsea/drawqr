@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import jsQRModule from "jsqr";
-import { readBarcodes } from "zxing-wasm/reader";
+import { prepareZXingModule, readBarcodes } from "zxing-wasm/reader";
 import type { Image } from "./image.js";
 
 /** Reads a symbol from a bitmap and returns its text, or `null` when it cannot. */
@@ -14,6 +16,15 @@ const jsqr: Decoder = async (image) => {
   const result = jsQR(image.data, image.width, image.height);
   return result ? new TextDecoder().decode(Uint8Array.from(result.binaryData)) : null;
 };
+
+// By default zxing-wasm downloads its binary from a CDN. Use the installed copy, so
+// decoding works offline and sends nothing out.
+const wasm = readFileSync(
+  createRequire(import.meta.url).resolve("zxing-wasm/reader/zxing_reader.wasm"),
+);
+prepareZXingModule({
+  overrides: { wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) },
+});
 
 const zxing: Decoder = async (image) => {
   // zxing-wasm asks for a DOM ImageData but only reads these three fields.
