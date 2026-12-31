@@ -48,10 +48,18 @@ function paint(): void {
   }
 }
 
+/** Counts drawing requests, so a slow one cannot overwrite a newer result. */
+let latest = 0;
+
 async function draw(): Promise<void> {
+  const request = ++latest;
   (problem as HTMLElement).textContent = "";
   try {
-    strokes ??= fontStrokes(await (await fetch(defaultFontUrl)).arrayBuffer());
+    if (!strokes) {
+      const loaded = fontStrokes(await (await fetch(defaultFontUrl)).arrayBuffer());
+      // A font the user chose while this one was loading wins.
+      strokes ??= loaded;
+    }
     const started = performance.now();
     const result = await createQr({
       data: field("data"),
@@ -64,12 +72,19 @@ async function draw(): Promise<void> {
       pictureCount: Number(field("pictureCount")),
       seed: Number(field("seed")),
     });
+    if (request !== latest) return;
     drawing = result.drawing;
     (report as HTMLElement).textContent =
       `${(performance.now() - started).toFixed(0)} ms\n${JSON.stringify(result.report, null, 2)}`;
     paint();
   } catch (error) {
     if (!(error instanceof DrawQrError)) throw error;
+    if (request !== latest) return;
+    // Do not leave the previous symbol on screen or downloadable: it no longer matches the form.
+    drawing = undefined;
+    svg = "";
+    (preview as HTMLElement).innerHTML = "";
+    (report as HTMLElement).textContent = "";
     (problem as HTMLElement).textContent =
       error.code === "MISSING_GLYPH"
         ? `This font has no glyph for: ${error.missing.join(" ")}. Choose another font file.`
