@@ -11,6 +11,8 @@ process, in Node or in the browser, and returns SVG.
 > checked against software decoders only. Scan the result with a real phone
 > before you print it.
 
+- [Examples](#examples)
+- [How it works](#how-it-works)
 - [Features](#features)
 - [Install](#install)
 - [Quick start](#quick-start)
@@ -21,6 +23,134 @@ process, in Node or in the browser, and returns SVG.
 - [Packages](#packages)
 - [Contributing](#contributing)
 - [License](#license)
+
+## Examples
+
+Each symbol below is the unmodified output of the call under it, and each was
+read back by both test decoders under every test condition.
+
+<table>
+<tr>
+<th width="33%">English</th>
+<th width="33%">Korean</th>
+<th width="33%">Japanese</th>
+</tr>
+<tr>
+<td><img src="./docs/examples/english.svg" alt="A symbol with the words Hello world in red handwriting and a blue heart" width="100%"></td>
+<td><img src="./docs/examples/korean.svg" alt="A symbol drawn with bars, with three lines of green Korean handwriting" width="100%"></td>
+<td><img src="./docs/examples/japanese.svg" alt="A symbol with a Japanese greeting in purple and two stars" width="100%"></td>
+</tr>
+<tr>
+<td valign="top">
+
+```ts
+createQr({
+  data: payload.url(
+    "https://example.com",
+  ),
+  text: "Hello\nworld",
+  strokes: fontStrokes(indieFlower),
+  concept: concepts.doodle,
+  pictures: [pictures.heart],
+  seed: 7,
+});
+```
+
+</td>
+<td valign="top">
+
+```ts
+createQr({
+  data: payload.url(
+    "https://example.com",
+  ),
+  text: "안녕!\n만나서\n반가워",
+  strokes: fontStrokes(nanumPen),
+  concept: concepts.bars,
+  seed: 3,
+});
+```
+
+</td>
+<td valign="top">
+
+```ts
+createQr({
+  data: payload.wifi({
+    ssid: "cafe",
+    password: "welcome123",
+  }),
+  text: "ようこそ",
+  strokes: fontStrokes(yomogi),
+  concept: concepts.doodle,
+  fit: "keep",
+  pictures: [pictures.star],
+  pictureCount: 2,
+  seed: 11,
+});
+```
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+```ts
+toSvg(drawing, {
+  text: "#b01a16",
+  picture: "#1a56b0",
+  module: "#17130a",
+});
+```
+
+</td>
+<td valign="top">
+
+```ts
+toSvg(drawing, {
+  text: "#0b5d3b",
+});
+```
+
+</td>
+<td valign="top">
+
+```ts
+toSvg(drawing, {
+  text: "#3a2a8c",
+  picture: "#9a3412",
+  module: "#111827",
+});
+```
+
+</td>
+</tr>
+</table>
+
+The fonts are Indie Flower, Nanum Pen Script and Yomogi, all under the SIL
+Open Font License. `indieFlower`, `nanumPen` and `yomogi` stand for the bytes
+of each font file.
+
+## How it works
+
+A QR symbol holds more bits than your data needs. The standard fills the rest
+with a fixed padding pattern that scanners read and throw away. drawqr chooses
+those bits instead.
+
+1. **Encode.** Your data takes the first part of the symbol. Everything after
+   it is free.
+2. **Lay out.** The words become strokes and are placed on the module grid,
+   with pictures in the space that is left.
+3. **Fit.** The free bits are solved so that modules under a stroke come out
+   dark and the modules around it come out light. This is why short data
+   gives cleaner words: more bits are free.
+4. **Resolve.** Some modules cannot be changed, because they carry your data.
+   Where a stroke meets a light one, the stroke bends around its centre
+   (`fit: "bend"`) or a small dot is cut out of it (`fit: "keep"`).
+5. **Draw and check.** The concept draws the remaining dark modules as
+   doodles or bars. Then every module centre is sampled and compared with the
+   QR matrix, so the result is a valid symbol and does not lean on error
+   correction.
 
 ## Features
 
@@ -226,6 +356,10 @@ the symbol.
   rotating.
 - OpenCV's detector is reported not to read decorated symbols. Scanners built
   on it are out of scope.
+- Coloured ink narrows the margin. In our runs with Korean text, black ink
+  was read in every case, while dark colours with a contrast above 7 failed
+  jsQR on the blurred image in a share of seeds. Use black, or test the exact
+  symbol, when it will be shown small or printed.
 - Phone cameras use their own decoders, which this project has not been
   tested with yet. Test on real devices.
 
