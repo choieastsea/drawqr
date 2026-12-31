@@ -185,6 +185,15 @@ describe("createQr", () => {
     await expect(createQr({ ...base, concept: flood })).rejects.toMatchObject({
       code: "CONCEPT_INVALID",
     });
+    const spill: Concept = {
+      name: "spill",
+      draw: (context) => [
+        ...concepts.bars.draw(context),
+        { type: "stroke", width: 0.6, points: [[-2, 5]] },
+        { type: "stroke", width: 0.6, points: [[Number.NaN, 5]] },
+      ],
+    };
+    await expect(createQr({ ...base, concept: spill })).rejects.toThrow(/outside the symbol/);
   });
 
   it("renders to markup made only of elements the engine wrote", async () => {

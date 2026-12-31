@@ -235,6 +235,19 @@ export async function createQr(input: QrInput): Promise<QrResult> {
     isDark: (x, y) => matrix.get(x, y),
     needsInk: (x, y) => matrix.get(x, y) && index.centre(x, y) !== "ink",
   });
+  // The quiet zone is the engine's: nothing a concept draws may leave the symbol.
+  for (const mark of marks) {
+    const reach = mark.type === "stroke" ? mark.width / 2 : 0;
+    const points = mark.type === "stroke" ? mark.points : mark.rings.flat();
+    for (const [x, y] of points) {
+      if (!(x - reach >= 0 && y - reach >= 0 && x + reach <= size && y + reach <= size)) {
+        throw new DrawQrError(
+          "CONCEPT_INVALID",
+          `concept "${settings.concept.name}" drew outside the symbol at ${x},${y}`,
+        );
+      }
+    }
+  }
   const drawing: Drawing = {
     size,
     modules: matrix.toBytes(),
