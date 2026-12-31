@@ -45,9 +45,7 @@ read back by both test decoders under every test condition.
 
 ```ts
 createQr({
-  data: payload.url(
-    "https://example.com",
-  ),
+  data: payload.url("https://example.com"),
   text: "Hello\nworld",
   strokes: fontStrokes(indieFlower),
   concept: concepts.doodle,
@@ -61,9 +59,7 @@ createQr({
 
 ```ts
 createQr({
-  data: payload.url(
-    "https://example.com",
-  ),
+  data: payload.url("https://example.com"),
   text: "안녕!\n만나서\n반가워",
   strokes: fontStrokes(nanumPen),
   concept: concepts.bars,
