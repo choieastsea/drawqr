@@ -42,7 +42,7 @@ examples/                pages that install the public packages only
 Dependencies point one way:
 
 ```
-qr, geom  →  fit, text, picture  →  concepts  →  verify, render  →  index.ts
+qr, geom  →  fit  →  text, picture  →  concepts  →  verify, render  →  index.ts
 ```
 
 A module never imports from a module to its right. `geom` and `qr` import
