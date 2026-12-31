@@ -143,18 +143,26 @@ export function fit(
   rng: Rng,
 ): FitResult {
   const size = layout.size;
+  const streamBits = blocks.blockOf.length * 8;
   const wishes: Wish[][] = blocks.blocks.map(() => []);
-  for (let i = 0; i < blocks.blockOf.length * 8; i++) {
-    const cell = layout.dataCells[i] as number;
+  // Remainder modules hold a zero bit, so only the mask decides their colour.
+  const remainder: Wish[] = [];
+  for (const [i, cell] of layout.dataCells.entries()) {
     const weight = target.weightAt(cell);
     if (weight === 0) continue;
-    const codeword = i >>> 3;
     const x = cell % size;
+    const y = (cell - x) / size;
+    const dark = target.darkAt(cell);
+    if (i >= streamBits) {
+      remainder.push({ bit: 0, x, y, dark, weight });
+      continue;
+    }
+    const codeword = i >>> 3;
     wishes[blocks.blockOf[codeword] as number]?.push({
       bit: (blocks.offsetOf[codeword] as number) * 8 + (i & 7),
       x,
-      y: (cell - x) / size,
-      dark: target.darkAt(cell),
+      y,
+      dark,
       weight,
     });
   }
@@ -167,9 +175,13 @@ export function fit(
   let best = { mask: 0, score: -1, codewords: [] as Uint32Array[] };
   for (let mask = 0; mask < MASK_COUNT; mask++) {
     const codewords = spaces.map((space) => settle(space, mask));
-    const total = spaces.reduce((sum, space, b) => {
-      return sum + score(space, codewords[b] as Uint32Array, mask);
-    }, 0);
+    let total = 0;
+    for (const [b, space] of spaces.entries()) {
+      total += score(space, codewords[b] as Uint32Array, mask);
+    }
+    for (const wish of remainder) {
+      if (maskBit(mask, wish.x, wish.y) === wish.dark) total += wish.weight;
+    }
     if (total > best.score) best = { mask, score: total, codewords };
   }
 

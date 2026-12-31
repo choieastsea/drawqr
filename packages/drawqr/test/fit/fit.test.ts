@@ -83,6 +83,28 @@ describe("fit", () => {
     expect(decodeMatrix(matrix)).toEqual(payload);
   });
 
+  it("lets wishes on remainder modules steer the mask", () => {
+    // Version 2 ends with seven remainder modules that no codeword reaches.
+    const { plan, layout, blocks } = setup("hi", "L", 2);
+    const cells = Array.from(layout.dataCells.slice(-7));
+    for (const dark of [true, false]) {
+      const target = new Target(layout.size);
+      for (const cell of cells) {
+        target.want(cell % layout.size, Math.floor(cell / layout.size), dark, 1);
+      }
+      const bytes = fit(plan, layout, blocks, target, new Rng(1)).matrix.toBytes();
+      const granted = cells.filter((cell) => (bytes[cell] === 1) === dark).length;
+      expect(granted).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it("keeps the first of two equal fractional wishes", () => {
+    const target = new Target(3);
+    target.want(1, 1, true, 0.1);
+    target.want(1, 1, false, 0.1);
+    expect(target.darkAt(4)).toBe(true);
+  });
+
   it("is decided by the seed", () => {
     const run = (seed: number) => {
       const { plan, layout, blocks } = setup("https://example.com");

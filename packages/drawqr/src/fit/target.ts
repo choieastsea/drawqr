@@ -5,12 +5,12 @@
 export class Target {
   readonly size: number;
   private readonly dark: Uint8Array;
-  private readonly weights: Float32Array;
+  private readonly weights: Float64Array;
 
   constructor(size: number) {
     this.size = size;
     this.dark = new Uint8Array(size * size);
-    this.weights = new Float32Array(size * size);
+    this.weights = new Float64Array(size * size);
   }
 
   /** Asks for a colour. When two requests meet, the heavier one wins; the first wins a tie. */
