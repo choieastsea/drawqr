@@ -7,14 +7,29 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "style": { "noNonNullAssertion": "error", "noDefaultExport": "error" },
-      "suspicious": { "noExplicitAny": "error" }
+      "correctness": { "noUnusedImports": "error", "noUnusedVariables": "error" },
+      "style": {
+        "noNonNullAssertion": "error",
+        "noDefaultExport": "error",
+        "noNestedTernary": "error",
+        "noParameterAssign": "error",
+        "noUselessElse": "error",
+        "useCollapsedElseIf": "error",
+        "useConsistentArrayType": { "level": "error", "options": { "syntax": "shorthand" } },
+        "useNodejsImportProtocol": "error"
+      },
+      "suspicious": { "noExplicitAny": "error", "noConsole": "error" }
     }
   },
   "overrides": [
     {
       "includes": ["**/test/**", "**/*.config.ts"],
-      "linter": { "rules": { "style": { "noNonNullAssertion": "off", "noDefaultExport": "off" } } }
+      "linter": {
+        "rules": {
+          "style": { "noNonNullAssertion": "off", "noDefaultExport": "off" },
+          "suspicious": { "noConsole": "off" }
+        }
+      }
     }
   ]
 }

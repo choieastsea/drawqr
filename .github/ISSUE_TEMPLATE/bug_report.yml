@@ -1,0 +1,29 @@
+name: Bug report
+description: A symbol that does not scan, a wrong drawing, or an error
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: drawqr version
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The object passed to `createQr`, including `seed`, and the font if text is involved.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: scanner
+    attributes:
+      label: Scanner
+      description: For a symbol that does not scan. Device, camera or scanner app, screen or print, and the size shown.

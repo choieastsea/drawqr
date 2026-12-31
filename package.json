@@ -7,7 +7,7 @@
     "examples/*"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "typecheck": "npm run build -w drawqr -w drawqr-strokes && npm run typecheck --workspaces --if-present",

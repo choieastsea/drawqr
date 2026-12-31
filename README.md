@@ -45,7 +45,7 @@ npm install drawqr drawqr-strokes
 
 `drawqr` is the engine. `drawqr-strokes` converts font files into strokes; you
 can leave it out if you bring your own stroke data. Both are ES modules and
-need Node.js 20 or a current browser.
+need Node.js 22 or a current browser.
 
 ## Quick start
 

@@ -28,7 +28,7 @@ approach before you write code.
 
 ## Setup
 
-You need Node.js 20 or newer.
+You need Node.js 22 or newer.
 
 ```sh
 git clone https://github.com/<owner>/drawqr.js.git

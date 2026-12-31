@@ -18,7 +18,8 @@ npm run build        # emit dist/ for every package
 npm run example      # dev server for examples/web
 ```
 
-Run `npm run typecheck && npm test && npm run lint` before every commit. To run
+Run `npm run typecheck && npm test && npm run lint` before every commit; CI
+(`.github/workflows/ci.yml`) runs the same three on Node 22 and 24. To run
 one test file: `npx vitest run packages/drawqr/test/qr/qr.test.ts`. Tests import
 sibling packages from source (see `vitest.config.ts`), so they need no build.
 
@@ -147,9 +148,15 @@ testkit scan prints, not only at whether it passes.
 
 - TypeScript, `strict`, ES modules, named exports only.
 - No `any`. No non-null assertions outside tests; narrow instead.
+- The one accepted cast is on an indexed read inside a loop that bounds the
+  index (`points[i] as Point`): `noUncheckedIndexedAccess` cannot see the
+  bound, and a runtime check there would be dead code. Do not use a type
+  assertion anywhere else in `packages/drawqr`.
 - Typed arrays for matrices and bit vectors.
 - Comments explain why, never what. Public API has TSDoc.
-- Biome formats and lints; do not hand-format.
+- Biome formats and lints; do not hand-format. The rules beyond the
+  recommended set are in `biome.json`: no unused imports or variables, no
+  nested ternaries, no parameter reassignment, no `console` outside tests.
 
 ## Tests
 
