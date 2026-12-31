@@ -98,16 +98,12 @@ describe("layoutText", () => {
 describe("wishForText", () => {
   it("asks for dark under a stroke and light around it", () => {
     const target = new Target(9);
-    wishForText(
-      target,
+    wishForText(target, [
       [
-        [
-          [1.5, 4.5],
-          [7.5, 4.5],
-        ],
+        [1.5, 4.5],
+        [7.5, 4.5],
       ],
-      0.6,
-    );
+    ]);
     const at = (x: number, y: number) => y * 9 + x;
     expect(target.darkAt(at(4, 4))).toBe(true);
     expect(target.weightAt(at(4, 4))).toBeGreaterThan(target.weightAt(at(4, 3)));
@@ -118,20 +114,17 @@ describe("wishForText", () => {
     expect(target.weightAt(at(4, 0))).toBe(0);
   });
 
-  it("asks for light where a stroke only grazes the centre", () => {
+  it("asks for dark wherever a stroke runs through a module, even off centre", () => {
     const target = new Target(5);
-    wishForText(
-      target,
+    wishForText(target, [
       [
-        [
-          [0.5, 2.75],
-          [4.5, 2.75],
-        ],
+        [0.5, 2.9],
+        [4.5, 2.9],
       ],
-      0.6,
-    );
-    expect(target.weightAt(2 * 5 + 2)).toBeGreaterThan(0);
-    expect(target.darkAt(2 * 5 + 2)).toBe(false);
+    ]);
+    expect(target.darkAt(2 * 5 + 2)).toBe(true);
+    expect(target.darkAt(3 * 5 + 2)).toBe(false);
+    expect(target.weightAt(3 * 5 + 2)).toBeGreaterThan(0);
   });
 });
 

@@ -1,9 +1,16 @@
 import type { Target } from "../fit/target.js";
-import { CENTRE_MARGIN } from "../geom/inkIndex.js";
 import { distanceToSegment, type Point } from "../geom/point.js";
 
 /** Weight of "dark" under a stroke. The heaviest wish: every miss bends a letter. */
 export const TEXT_INK_WEIGHT = 4;
+/**
+ * A module whose centre is this close to a stroke, in modules, is asked to be
+ * dark. Half a module means every module a stroke runs through. Asking only
+ * for the modules a stroke covers squarely left the rest light with ink on
+ * their edge, and a slightly blurred photo then read them as dark: decoders
+ * that read every clean render failed all blurred ones.
+ */
+const INK_REACH = 0.5;
 /** Weight of "light" right beside a stroke, which keeps letters from drowning in modules. */
 export const TEXT_HALO_WEIGHT = 2;
 /** Within this distance of a stroke, in modules, light is wanted at full weight. */
@@ -16,15 +23,10 @@ const HALO_NEAR = 1.3;
 const HALO_FAR = 3;
 
 /**
- * Asks for dark modules where strokes solidly cover a centre and light ones
- * around them, less insistently with distance. A centre that a stroke only grazes is asked to be light, so
- * the stroke needs the smallest nudge to clear it.
+ * Asks for dark modules along the strokes and light ones around them, less
+ * insistently with distance.
  */
-export function wishForText(
-  target: Target,
-  strokes: readonly (readonly Point[])[],
-  strokeWidth: number,
-): void {
+export function wishForText(target: Target, strokes: readonly (readonly Point[])[]): void {
   const size = target.size;
   const nearest = new Float64Array(size * size).fill(Number.POSITIVE_INFINITY);
   for (const stroke of strokes) {
@@ -43,11 +45,10 @@ export function wishForText(
       }
     }
   }
-  const solid = strokeWidth / 2 - CENTRE_MARGIN;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const d = nearest[y * size + x] as number;
-      if (d <= solid) target.want(x, y, true, TEXT_INK_WEIGHT);
+      if (d < INK_REACH) target.want(x, y, true, TEXT_INK_WEIGHT);
       else if (d <= HALO_NEAR) target.want(x, y, false, TEXT_HALO_WEIGHT);
       else if (d < HALO_FAR) {
         target.want(x, y, false, (TEXT_HALO_WEIGHT * (HALO_FAR - d)) / (HALO_FAR - HALO_NEAR));

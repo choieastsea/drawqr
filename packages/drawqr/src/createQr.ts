@@ -192,7 +192,7 @@ export async function createQr(input: QrInput): Promise<QrResult> {
   );
 
   const target = new Target(size);
-  wishForText(target, placed.strokes, strokeWidth);
+  wishForText(target, placed.strokes);
   const pictureMarks = pictureAreas.flat();
   wishForPictures(target, pictureMarks);
   const { matrix, mask } = fit(
