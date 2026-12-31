@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "Turn font files into strokes for drawqr, for any script.",
   "license": "MIT",
+  "author": "choieastsea (https://github.com/choieastsea)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/choieastsea/drawqr.git",
