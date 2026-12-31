@@ -49,3 +49,33 @@ export function resample(points: readonly Point[], step: number): Point[] {
   }
   return out;
 }
+
+/** Drops points that lie within `tolerance` of the line through their neighbours (Ramer–Douglas–Peucker). */
+export function simplify(points: readonly Point[], tolerance: number): Point[] {
+  if (points.length <= 2) return [...points];
+  const keep = new Uint8Array(points.length);
+  keep[0] = 1;
+  keep[points.length - 1] = 1;
+  const stack: [number, number][] = [[0, points.length - 1]];
+  for (let span = stack.pop(); span; span = stack.pop()) {
+    const [first, last] = span;
+    let worst = 0;
+    let index = -1;
+    for (let i = first + 1; i < last; i++) {
+      const d = distanceToSegment(
+        points[i] as Point,
+        points[first] as Point,
+        points[last] as Point,
+      );
+      if (d > worst) {
+        worst = d;
+        index = i;
+      }
+    }
+    if (index >= 0 && worst > tolerance) {
+      keep[index] = 1;
+      stack.push([first, index], [index, last]);
+    }
+  }
+  return points.filter((_, i) => keep[i] === 1);
+}
