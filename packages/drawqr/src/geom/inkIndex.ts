@@ -20,6 +20,7 @@ interface Segment {
 interface Bucket {
   readonly segments: Segment[];
   readonly areas: Area[];
+  readonly gaps: Gap[];
 }
 
 /** True when `(x, y)` is inside the rings under the non-zero winding rule. */
@@ -44,7 +45,6 @@ export function insideRings(rings: Area["rings"], x: number, y: number): boolean
 export class InkIndex {
   private readonly size: number;
   private readonly buckets: (Bucket | undefined)[];
-  private readonly gaps = new Map<number, Gap>();
 
   constructor(size: number) {
     this.size = size;
@@ -86,9 +86,9 @@ export class InkIndex {
     }
   }
 
-  /** Registers a gap. Gaps are centred on modules, so one per module is enough. */
   addGap(gap: Gap): void {
-    this.gaps.set(Math.floor(gap.y) * this.size + Math.floor(gap.x), gap);
+    const r = gap.radius;
+    this.eachBucket(gap.x - r, gap.y - r, gap.x + r, gap.y + r, (bucket) => bucket.gaps.push(gap));
   }
 
   /** Whether the point is covered by ink once gaps are removed. */
@@ -96,10 +96,11 @@ export class InkIndex {
     const cx = Math.floor(x);
     const cy = Math.floor(y);
     if (cx < 0 || cy < 0 || cx >= this.size || cy >= this.size) return false;
-    const gap = this.gaps.get(cy * this.size + cx);
-    if (gap && Math.hypot(x - gap.x, y - gap.y) <= gap.radius) return false;
     const bucket = this.buckets[cy * this.size + cx];
     if (!bucket) return false;
+    for (const gap of bucket.gaps) {
+      if (Math.hypot(x - gap.x, y - gap.y) <= gap.radius) return false;
+    }
     for (const s of bucket.segments) {
       if (distanceToSegment([x, y], s.a, s.b) <= s.reach) return true;
     }
@@ -139,7 +140,7 @@ export class InkIndex {
         const i = y * this.size + x;
         let bucket = this.buckets[i];
         if (!bucket) {
-          bucket = { segments: [], areas: [] };
+          bucket = { segments: [], areas: [], gaps: [] };
           this.buckets[i] = bucket;
         }
         visit(bucket);

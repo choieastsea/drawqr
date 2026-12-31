@@ -34,6 +34,7 @@ export function pathLength(points: readonly Point[]): number {
 
 /** Points spaced at most `step` apart along a polyline, keeping its vertices. */
 export function resample(points: readonly Point[], step: number): Point[] {
+  if (!(step > 0)) throw new RangeError("step must be positive");
   const first = points[0];
   if (!first) return [];
   const out: Point[] = [first];

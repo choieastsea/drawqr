@@ -51,6 +51,10 @@ describe("point helpers", () => {
     expect(pts.length).toBe(7);
     expect(pathLength(pts)).toBeCloseTo(1.5);
   });
+
+  it("refuses a step that would never advance", () => {
+    expect(() => resample([[0, 0]], 0)).toThrow(RangeError);
+  });
 });
 
 describe("InkIndex", () => {
@@ -127,6 +131,21 @@ describe("InkIndex", () => {
     expect(index.centre(1, 1)).toBe("clear");
     expect(index.centre(0, 1)).toBe("ink");
     expect(index.inked(1.5, 1.85)).toBe(true);
+  });
+
+  it("applies a gap that reaches into neighbouring modules", () => {
+    const index = new InkIndex(3);
+    index.add({
+      type: "stroke",
+      width: 0.6,
+      points: [
+        [0.5, 1.5],
+        [2.5, 1.5],
+      ],
+    });
+    index.addGap({ x: 1.5, y: 1.5, radius: 1 });
+    expect(index.inked(2.4, 1.5)).toBe(false);
+    expect(index.inked(2.6, 1.5)).toBe(true);
   });
 });
 
