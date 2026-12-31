@@ -27,13 +27,13 @@ export function fontStrokes(
   const face = new hb.Face(new hb.Blob(data), options.faceIndex ?? 0);
   const font = new hb.Font(face);
   const unitsPerEm = face.upem;
-  const glyphs = new Map<number, Point[][]>();
+  const cache = new Map<number, Point[][]>();
 
   const strokesOf = (glyph: number): Point[][] => {
-    let strokes = glyphs.get(glyph);
+    let strokes = cache.get(glyph);
     if (!strokes) {
       strokes = centreLines(outlineRings(font.glyphToJson(glyph), unitsPerEm));
-      glyphs.set(glyph, strokes);
+      cache.set(glyph, strokes);
     }
     return strokes;
   };
@@ -44,19 +44,30 @@ export function fontStrokes(
     buffer.addText(line);
     buffer.guessSegmentProperties();
     hb.shape(font, buffer);
+    const glyphs = buffer.getGlyphInfosAndPositions();
+    // A cluster is a run of characters shaped together; it starts at a UTF-16 offset into the line.
+    const starts = [...new Set(glyphs.map((glyph) => glyph.cluster))].sort((a, b) => a - b);
+    const reported = new Set<number>();
     const strokes: Point[][] = [];
     let penX = 0;
     let penY = 0;
-    for (const glyph of buffer.getGlyphInfosAndPositions()) {
+    for (const glyph of glyphs) {
       const advance = (glyph.xAdvance ?? 0) / unitsPerEm;
       if (glyph.codepoint === 0) {
-        // Glyph 0 is the font's "missing" box. The cluster is a UTF-16 offset into the line.
-        const char = String.fromCodePoint(line.codePointAt(glyph.cluster) ?? 0xfffd);
-        if (/\s/u.test(char)) {
+        // Glyph 0 is the font's "missing" box. Name the characters of the
+        // cluster the font has no glyph for, not simply the first one.
+        const end = starts[starts.indexOf(glyph.cluster) + 1] ?? line.length;
+        const chars = [...line.slice(glyph.cluster, end)];
+        const absent = chars.filter((char) => !font.nominalGlyph(char.codePointAt(0) ?? 0));
+        const blank = chars.every((char) => /\s/u.test(char));
+        if (blank) {
           penX += advance || FALLBACK_SPACE;
           continue;
         }
-        missing.push(char);
+        if (!reported.has(glyph.cluster)) {
+          reported.add(glyph.cluster);
+          missing.push(...(absent.length > 0 ? absent : chars.slice(0, 1)));
+        }
       } else {
         const dx = penX + (glyph.xOffset ?? 0) / unitsPerEm;
         const dy = penY - (glyph.yOffset ?? 0) / unitsPerEm;

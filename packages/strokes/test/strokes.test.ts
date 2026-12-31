@@ -164,6 +164,12 @@ describe("fontStrokes", () => {
     expect((await source.read("  ")).lines[0]!.strokes).toEqual([]);
   });
 
+  it("names the missing character of a cluster, not the one it is attached to", async () => {
+    // A Hebrew point joins the cluster of the letter before it.
+    expect((await source.read("a\u05b0")).missing).toEqual(["\u05b0"]);
+    expect((await source.read("🎉🎉")).missing).toEqual(["🎉", "🎉"]);
+  });
+
   it("gives the same strokes every time", async () => {
     expect(await fontStrokes(font).read("drawqr")).toEqual(await source.read("drawqr"));
   });
