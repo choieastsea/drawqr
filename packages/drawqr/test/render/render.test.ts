@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkColors, createQr, type Drawing, DrawQrError, toSvg } from "../../src/index.js";
-import { blockFont } from "../support/blockFont.js";
+import type { Drawing } from "../../src/drawing.js";
+import { DrawQrError } from "../../src/errors.js";
+import { checkColors } from "../../src/render/color.js";
+import { toSvg } from "../../src/render/svg.js";
 
 const tiny: Drawing = {
   size: 3,
