@@ -1,0 +1,50 @@
+/** A position in module units: `[x, y]`. */
+export type Point = readonly [number, number];
+
+export function distance(a: Point, b: Point): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+
+/** Distance from `p` to the segment `a`–`b`. */
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const lengthSq = dx * dx + dy * dy;
+  if (lengthSq === 0) return distance(p, a);
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lengthSq));
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+}
+
+/**
+ * Rounds to the precision the SVG is written with, so that checks run on
+ * exactly the geometry that is drawn.
+ */
+export function quantize(p: Point): Point {
+  return [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
+}
+
+/** Length of a polyline. */
+export function pathLength(points: readonly Point[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    total += distance(points[i - 1] as Point, points[i] as Point);
+  }
+  return total;
+}
+
+/** Points spaced at most `step` apart along a polyline, keeping its vertices. */
+export function resample(points: readonly Point[], step: number): Point[] {
+  const first = points[0];
+  if (!first) return [];
+  const out: Point[] = [first];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1] as Point;
+    const b = points[i] as Point;
+    const pieces = Math.max(1, Math.ceil(distance(a, b) / step));
+    for (let k = 1; k <= pieces; k++) {
+      const t = k / pieces;
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  }
+  return out;
+}
