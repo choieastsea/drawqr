@@ -4,6 +4,7 @@ import {
   concepts,
   createQr,
   DrawQrError,
+  type Mark,
   payload,
   pictures,
   type QrInput,
@@ -202,6 +203,25 @@ describe("createQr", () => {
     const stripped = svg.replace(/<\/?(?:svg|rect|defs|mask|g|circle|path)\b[^<>]*>/g, "");
     expect(stripped).toBe("");
     expect(svg).not.toMatch(/e[+-]\d|NaN|Infinity|undefined/);
+  });
+
+  it("accepts the concept shown in the README", async () => {
+    const dots: Concept = {
+      name: "dots",
+      draw({ size, strokeWidth, needsInk }) {
+        const marks: Mark[] = [];
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            if (needsInk(x, y)) {
+              marks.push({ type: "stroke", width: strokeWidth, points: [[x + 0.5, y + 0.5]] });
+            }
+          }
+        }
+        return marks;
+      },
+    };
+    const { drawing } = await createQr({ ...base, concept: dots });
+    expect(verify(drawing)).toEqual([]);
   });
 
   it("hands the concept only modules nothing else covers", async () => {

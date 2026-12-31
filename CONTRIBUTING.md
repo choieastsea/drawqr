@@ -35,6 +35,7 @@ npm test
 | `npm run lint`      | Lint and check formatting       |
 | `npm run format`    | Format the code                 |
 | `npm run build`     | Build every package into `dist` |
+| `npm run example`   | Run the example page locally    |
 
 ## How the code is organised
 
@@ -62,8 +63,9 @@ and returns strokes and filled areas, in module units.
 4. Add the concept to the property test in
    `packages/drawqr/test/concepts/concepts.test.ts`, which runs `verify` over
    many seeds.
-5. Add it to the decode test in `packages/testkit`. A concept is accepted when
-   it reads at least as well as `doodle` under the blurred condition.
+5. Add it to the decode test in `packages/testkit/test/scan.test.ts`. A concept
+   is accepted when every clean render decodes with both decoders and it reads
+   at least as well as `doodle` under the blurred condition.
 
 You can also publish a concept as your own package. Nothing in the engine
 needs to change for that.

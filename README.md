@@ -16,7 +16,7 @@ process, in Node or in the browser, and returns SVG.
 - **Words inside the symbol.** Text is converted to strokes and laid over the
   modules. Padding bits are chosen so the modules agree with the strokes.
 - **Any script.** The engine only sees strokes, so it does not care which
-  language produced them.
+  language produced them. `drawqr-strokes` shapes text with HarfBuzz.
 - **Concepts.** One engine, several ways of drawing the remaining modules:
   `doodle` and `bars` are built in, and you can write your own.
 - **Checked output.** Every drawing is sampled at each module centre and
@@ -33,12 +33,13 @@ npm install drawqr drawqr-strokes
 ```
 
 `drawqr` is the engine. `drawqr-strokes` converts font files into strokes; you
-can leave it out if you bring your own stroke data.
+can leave it out if you bring your own stroke data. Both are ES modules and
+need Node.js 20 or a current browser.
 
 ## Quick start
 
 ```ts
-import { createQr, toSvg, concepts, payload } from "drawqr";
+import { createQr, toSvg, concepts, payload, pictures } from "drawqr";
 import { fontStrokes } from "drawqr-strokes";
 
 const font = await fetch("/fonts/NanumPenScript-Regular.ttf").then((r) => r.arrayBuffer());
@@ -46,16 +47,20 @@ const font = await fetch("/fonts/NanumPenScript-Regular.ttf").then((r) => r.arra
 const { drawing, report } = await createQr({
   data: payload.url("https://example.com"),
   text: "안녕!\n만나서\n반가워",
-  strokes: await fontStrokes(font),
+  strokes: fontStrokes(font),
   concept: concepts.doodle,
+  pictures: [pictures.heart],
   seed: 7,
 });
 
-const svg = toSvg(drawing, { text: "#17130a", module: "#17130a" });
+const svg = toSvg(drawing, { text: "#b01a16", picture: "#1a56b0", module: "#17130a" });
 ```
 
 Changing colours does not need a new layout. Call `toSvg` again with the same
 `drawing`.
+
+To try it in a browser, clone the repository and run `npm install` and
+`npm run example`.
 
 ## API
 
@@ -69,90 +74,114 @@ Changing colours does not need a new layout. Call `toSvg` again with the same
 | `concept`      | `Concept`                    | `concepts.doodle`  | How modules not covered by text or pictures are drawn.        |
 | `fit`          | `"bend" \| "keep" \| "auto"` | `"auto"`           | Bend strokes around light modules, or keep them and cut dots. |
 | `pictures`     | `Picture[]`                  | `[]`               | Filled shapes placed among the modules.                       |
-| `pictureCount` | `number`                     | `pictures.length`  | How many pictures to place.                                   |
+| `pictureCount` | `number`                     | `pictures.length`  | How many pictures to place, cycling through `pictures`.       |
 | `strokeWidth`  | `number`                     | `0.6`              | Line width in modules, from 0.4 to 0.6.                       |
 | `level`        | `"L" \| "M"`                 | `"L"`              | Error correction level.                                       |
 | `version`      | `number`                     | smallest ≥ 6       | QR version, 1 to 40.                                          |
 | `seed`         | `number`                     | derived from input | Controls every random choice.                                 |
 
-The result is `{ drawing, report }`. `report` describes what happened:
+The result is `{ drawing, report }`. `drawing` is plain data without colours.
+`report` describes what happened:
 
 ```ts
 interface Report {
   bytes: number; // size of the encoded data
   maxBytes: number; // capacity of the chosen version and level
   version: number;
+  level: "L" | "M";
   mask: number;
-  seed: number;
+  seed: number; // pass it back to reproduce the drawing
   fit: "bend" | "keep"; // the mode that was actually used
-  bentRatio: number; // share of the text that had to move
+  bentRatio: number; // share of the text that had to move visibly
   letterSize: number; // height of one em, in modules
+  pictures: number; // pictures that found a place
   warnings: Warning[]; // "TEXT_TOO_SMALL" | "STROKES_TOO_DENSE" | "TOO_MUCH_BENDING"
 }
 ```
 
 Problems that cannot be fixed throw a `DrawQrError` with a `code`:
-`DATA_TOO_LONG`, `MISSING_GLYPH`, `INVALID_OPTION`, `CONCEPT_INVALID`.
-Quality problems are reported as warnings and never throw.
+`DATA_TOO_LONG`, `MISSING_GLYPH` (with the characters in `error.missing`),
+`INVALID_OPTION`, `CONCEPT_INVALID`. Quality problems are reported as warnings
+and never throw.
+
+Short data leaves more padding to steer, so the words come out cleaner. Aim
+for 40 bytes or fewer; a symbol close to its capacity still scans, but the
+modules around the letters can no longer be cleared.
 
 ### `toSvg(drawing, colors?): string`
 
 `colors` is `{ text, picture, module, background }`. Each value is a hex colour
 such as `#17130a`; `background` may also be `"none"`. The symbol is always
-surrounded by a quiet zone of four modules.
+surrounded by a quiet zone of four modules. Only numbers and validated colours
+are written into the markup, so the result is safe to insert into a page.
 
-### `checkColors(colors): ColorCheck`
+### `checkColors(colors?): ColorCheck`
 
-Returns the contrast ratio of each ink colour against the background.
-The engine does not refuse low contrast; decide in your application.
-A ratio under 4.5 scanned poorly in our tests, and 7 or more is recommended.
+Returns the contrast ratio of each ink colour against the background, the
+`lowest` of them, and whether the inks are `darkOnLight`. The engine does not
+refuse faint colours; decide in your application. Below 4.5 scanners struggle,
+and 7 or more is recommended.
+
+### `verify(drawing): Mismatch[]`
+
+Samples a drawing at every module centre and lists the modules that disagree
+with its matrix. `createQr` already runs it; it is exported for concept
+authors and for drawings you build yourself.
 
 ### `payload`
 
 Helpers that build the strings scanners expect: `payload.url`, `tel`, `sms`,
-`email`, `geo` and `wifi`. They take care of escaping.
+`email`, `geo` and `wifi`. They validate their input and take care of
+escaping. Anyone who scans a Wi-Fi symbol can read the password.
+
+### `fontStrokes(font, options?): StrokeSource` (from `drawqr-strokes`)
+
+Takes the bytes of a TrueType or OpenType file. Text is shaped with HarfBuzz
+and each glyph is reduced to the centre lines of its outline, so line weight
+and brush texture are lost and handwriting fonts work best. Heavy fonts can
+lose small details; look at the result. Lines that mix left-to-right and
+right-to-left text are not reordered, and emoji are reported as missing.
 
 ## Extending
 
 There are three extension points. Each exists because people need it today.
 
 **Concept** decides how modules are drawn. It must cover the centre of every
-module it is asked to ink and leave the centre of every light module empty.
-The engine checks both rules and throws `CONCEPT_INVALID` if one is broken.
+module that needs ink and keep ink off the centre of every light module, and
+it must stay inside the symbol. The engine checks all of it and throws
+`CONCEPT_INVALID` otherwise.
 
 ```ts
-import type { Concept } from "drawqr";
+import type { Concept, Mark } from "drawqr";
 
 export const dots: Concept = {
   name: "dots",
-  draw({ size, needsInk, strokeWidth }) {
-    const marks = [];
-    for (let y = 0; y < size; y++)
-      for (let x = 0; x < size; x++)
+  draw({ size, strokeWidth, needsInk }) {
+    const marks: Mark[] = [];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        // A stroke with one point is a dot, because line caps are round.
         if (needsInk(x, y))
-          marks.push({
-            type: "stroke",
-            width: strokeWidth,
-            points: [
-              [x + 0.5, y + 0.5],
-              [x + 0.52, y + 0.5],
-            ],
-          });
+          marks.push({ type: "stroke", width: strokeWidth, points: [[x + 0.5, y + 0.5]] });
+      }
+    }
     return marks;
   },
 };
 ```
 
-**StrokeSource** turns text into strokes. Implement it to support a stroke
-dataset, a pen input, or a font pipeline of your own.
+**StrokeSource** turns text into strokes: lines of polylines in em units, with
+the baseline at `y = 0` and `y` growing downward. Implement it to support a
+stroke dataset, pen input, or a font pipeline of your own.
 
 ```ts
 interface StrokeSource {
-  read(text: string): Promise<{ lines: TextLine[]; missing: string[] }>;
+  read(text: string): Promise<{ lines: { strokes: Point[][] }[]; missing: string[] }>;
 }
 ```
 
 **Picture** is data: a name and SVG path strings inside a 100 × 100 box.
+`pictures.heart` and `pictures.star` are built in.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to add a concept to this
 repository.
@@ -163,18 +192,22 @@ drawqr replaces the padding bytes that the QR standard fills with a fixed
 pattern. Common decoders ignore those bytes, but a strict scanner may reject
 the symbol.
 
-- Tested with ZXing, jsQR and ZBar on generated images.
-- OpenCV's detector does not read decorated symbols. Scanners built on it are
-  out of scope.
-- Phone cameras use their own decoders. Test on real devices.
+- The test suite renders symbols and reads them back with jsQR and ZXing
+  (zxing-cpp), clean and after shrinking, blurring, darkening, tilting and
+  rotating.
+- OpenCV's detector is reported not to read decorated symbols. Scanners built
+  on it are out of scope.
+- Phone cameras use their own decoders, which this project has not been
+  tested with yet. Test on real devices.
 
 ## Packages
 
-| Package                                | Purpose                                        |
-| -------------------------------------- | ---------------------------------------------- |
-| [`drawqr`](./packages/drawqr)          | The engine. No runtime dependencies.           |
-| [`drawqr-strokes`](./packages/strokes) | Font file to strokes, for any script.          |
-| [`drawqr-testkit`](./packages/testkit) | Decoders and image degradations used in tests. |
+| Package                                | Purpose                                         |
+| -------------------------------------- | ----------------------------------------------- |
+| [`drawqr`](./packages/drawqr)          | The engine. No runtime dependencies.            |
+| [`drawqr-strokes`](./packages/strokes) | Font file to strokes, for any script.           |
+| [`drawqr-testkit`](./packages/testkit) | Decoders and image degradations. Not published. |
+| [`examples/web`](./examples/web)       | A page that uses the two public packages.       |
 
 ## Contributing
 
@@ -184,6 +217,7 @@ Bug reports, concepts and stroke sources are welcome. Start with
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](./LICENSE). The test fixture font Indie Flower is under the
+[SIL Open Font License](./packages/strokes/test/fixtures/OFL.txt).
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.

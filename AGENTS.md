@@ -10,59 +10,69 @@ be broken.
 
 ```sh
 npm install          # once, at the repository root
-npm run typecheck    # tsc, all packages
-npm test             # vitest, all packages
+npm run typecheck    # builds drawqr and drawqr-strokes, then tsc for every package
+npm test             # vitest, all packages (the testkit scan takes about 20 s)
 npm run lint         # biome check
-npm run format       # biome format --write
+npm run format       # biome check --write
 npm run build        # emit dist/ for every package
+npm run example      # dev server for examples/web
 ```
 
 Run `npm run typecheck && npm test && npm run lint` before every commit. To run
-one test file: `npx vitest run packages/drawqr/test/qr/encode.test.ts`.
+one test file: `npx vitest run packages/drawqr/test/qr/qr.test.ts`. Tests import
+sibling packages from source (see `vitest.config.ts`), so they need no build.
 
 ## Layout
 
 ```
 packages/drawqr/src/     the engine (published as `drawqr`)
-  qr/        encoding, Reed-Solomon, function patterns, module-to-bit map, masks
-  fit/       GF(2) solver that picks padding bits to match a target
-  text/      text layout, bending, dot cutting, text metrics
-  picture/   SVG path parsing, picture placement
-  concepts/  built-in concepts: doodle, bars
-  geom/      points, polylines, polygons, ink index, seeded RNG
-  verify/    module-centre check of a finished drawing
-  render/    SVG output, colour parsing and contrast
-  payload/   helpers that build data strings
-  index.ts   the public API; nothing else is exported
+  qr/          encoding, Reed-Solomon, function patterns, module-to-bit map, masks
+  geom/        points, shapes, ink index, seeded RNG
+  fit/         GF(2) solver that picks padding bits to match a target
+  text/        StrokeSource contract, layout, wishes, bending
+  picture/     SVG path parsing, placement, wishes, built-in pictures
+  concepts/    Concept contract and the built-in concepts: doodle, bars
+  verify/      module-centre check of a finished drawing
+  render/      SVG output, colour parsing and contrast
+  payload/     helpers that build data strings
+  createQr.ts  the pipeline; the only place stages meet
+  patterns.ts  finder and alignment marks drawn by the engine
+  drawing.ts   the Drawing data type
+  index.ts     the public API; nothing else is exported
 packages/strokes/        font file to strokes (published as `drawqr-strokes`)
-packages/testkit/        decoders and degradations, used by tests
-examples/                pages that install the public packages only
+packages/testkit/        rasteriser, degradations and decoders (private)
+examples/web/            a Vite page that uses the public packages only
 ```
 
 Dependencies point one way:
 
 ```
-qr, geom  →  fit  →  text, picture  →  concepts  →  verify, render  →  index.ts
+qr, geom  →  fit  →  text, picture  →  concepts  →  verify, render  →  createQr  →  index.ts
 ```
 
 A module never imports from a module to its right. `geom` and `qr` import
-nothing from the rest of the engine.
+nothing from the rest of the engine. Stages do not call each other;
+`createQr.ts` passes one stage's output to the next.
 
 ## Pipeline
 
 `createQr` runs these stages in order. Each stage is a pure function of the
 previous stage's output.
 
-1. `encode`: data to codewords, function patterns, and the module-to-bit map.
-2. `strokes`: the caller's `StrokeSource` turns text into strokes in em units.
-3. `layout`: strokes and pictures are placed on the grid; produces a target
-   (wanted colour and weight) for each module.
-4. `fit`: padding bits and the mask are chosen to match the target.
-5. `settle`: remaining conflicts are resolved by bending strokes or cutting
-   gaps.
-6. `concept`: the concept draws every dark module that nothing else covers.
-7. `verify`: the drawing is sampled at each module centre and compared with
-   the matrix; the report is filled in.
+1. `planData` (`qr/`): data to codewords with the padding left open.
+2. `StrokeSource.read`, `layoutText` (`text/`): the caller's source turns text
+   into strokes in em units; layout scales and centres them on the grid.
+3. `placePictures` (`picture/`): pictures go where no function module, text or
+   other picture is.
+4. `wishForText`, `wishForPictures`: each writes the colour it wants per
+   module, with a weight, into a `Target`.
+5. `fit` (`fit/`): padding bits and the mask are chosen to grant the heaviest
+   wishes first.
+6. `bendText` (`text/`): strokes are routed around the centres of light
+   modules the fit could not turn dark. In `keep` mode they stay put.
+7. Gap cutting (`createQr.ts`): any ink still on a light centre gets a hole.
+8. `Concept.draw`: the concept inks every dark module nothing else covers.
+9. `verify`: every module centre is sampled against the matrix.
 
 ## Invariants
 
@@ -82,6 +92,22 @@ wrong even if all tests pass.
    Shapes carry a role (`text`, `picture`, `module`).
 6. **SVG output is safe to inject.** Every value interpolated into SVG is a
    number formatted by the engine or a colour that passed the strict parser.
+
+## What scanning taught us
+
+Passing `verify` means a clean render decodes. It does not mean a photo does.
+Two findings are encoded in constants; do not change them without running
+`packages/testkit`:
+
+- A module must be asked to be dark when a stroke runs anywhere through it
+  (`INK_REACH` in `text/wishes.ts`). Leaving grazed modules light put ink on
+  their edge, and both decoders then failed every blurred image.
+- Thin marks are fine. Bars and dots 0.6 modules wide decode under blur as
+  well as squares do; the damage came from ink near light centres, not from
+  low ink coverage of dark ones.
+
+When you change how anything is drawn, look at the per-condition rates the
+testkit scan prints, not only at whether it passes.
 
 ## Design rules
 
@@ -117,11 +143,14 @@ wrong even if all tests pass.
 
 ## Tests
 
-- Every stage has unit tests next to its package under `test/`.
+- Every stage has unit tests in its package under `test/`, mirroring `src/`.
 - `qr/` is checked against an independent encoder for every version and level.
 - Anything that produces shapes is tested with `verify` over many seeds.
-- A new concept needs: the verify property test, and a decode test through
-  `drawqr-testkit`.
+- A new concept needs two things: a row in the property test in
+  `packages/drawqr/test/concepts/concepts.test.ts`, and a row in the decode
+  test in `packages/testkit/test/scan.test.ts`.
+- To look at output, build and render to a file; there is no snapshot of SVG
+  in the tests on purpose, since any drawing change would rewrite it.
 - Never weaken an assertion to make a test pass. Fix the cause or report it.
 
 ## Commits
@@ -138,6 +167,7 @@ wrong even if all tests pass.
 - Do not copy code from other QR art projects. The engine is written from
   scratch; third-party projects are reading material only.
 - Do not add a runtime dependency to `packages/drawqr`.
-- Do not put fonts, decoders, or network calls in the engine.
+- Do not put fonts, decoders, or network calls in the engine. The only font
+  in the repository is the OFL test fixture under `packages/strokes/test`.
 - Do not use "QR Code" in package or API names; it is a registered trademark.
 - Do not publish, tag, or push without being asked.
