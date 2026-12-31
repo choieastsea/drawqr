@@ -1,0 +1,30 @@
+{
+  "name": "drawqr-testkit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Decoders and image degradations for testing drawqr output.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "jsqr": "^1.4.0",
+    "zxing-wasm": "^3.1.9"
+  },
+  "devDependencies": {
+    "drawqr": "^0.0.0",
+    "drawqr-strokes": "^0.0.0"
+  }
+}

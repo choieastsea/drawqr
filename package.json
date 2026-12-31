@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "typecheck": "npm run build -w drawqr && npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run build -w drawqr -w drawqr-strokes && npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "lint": "biome check .",
     "format": "biome check --write .",
