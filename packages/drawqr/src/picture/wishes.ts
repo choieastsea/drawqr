@@ -3,9 +3,9 @@ import { InkIndex } from "../geom/inkIndex.js";
 import type { Area } from "../geom/shapes.js";
 
 /** Weight of "dark" inside a picture. Below text: a hole in a picture hurts less than a bent letter. */
-export const PICTURE_INK_WEIGHT = 3;
+const PICTURE_INK_WEIGHT = 3;
 /** Weight of "light" around a picture, which makes its outline readable. */
-export const PICTURE_HALO_WEIGHT = 2;
+const PICTURE_HALO_WEIGHT = 2;
 
 /**
  * Asks for dark modules inside the pictures and light ones on every module

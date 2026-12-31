@@ -3,6 +3,7 @@ import * as hb from "harfbuzzjs";
 import { outlineRings, type Point } from "./outline.js";
 import { centreLines } from "./skeleton.js";
 
+/** Options for {@link fontStrokes}. */
 export interface FontStrokesOptions {
   /** Which face to use when the file is a collection (`.ttc`). Defaults to the first. */
   readonly faceIndex?: number;

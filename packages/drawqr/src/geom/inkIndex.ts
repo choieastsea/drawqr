@@ -121,7 +121,8 @@ export class InkIndex {
       Number(this.inked(cx + m, cy)) +
       Number(this.inked(cx, cy - m)) +
       Number(this.inked(cx, cy + m));
-    return hits === 5 ? "ink" : hits === 0 ? "clear" : "mixed";
+    if (hits === 5) return "ink";
+    return hits === 0 ? "clear" : "mixed";
   }
 
   private eachBucket(

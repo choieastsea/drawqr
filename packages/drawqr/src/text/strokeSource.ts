@@ -5,10 +5,12 @@ import type { Point } from "../geom/point.js";
  * grows downward, and the line starts at `x = 0`. Shaping and reading
  * direction are already applied: the points are where the ink goes.
  */
+/** The strokes of one line, in em units with the baseline at `y = 0`. */
 export interface TextLine {
   readonly strokes: readonly (readonly Point[])[];
 }
 
+/** What a stroke source returns for one text. */
 export interface TextStrokes {
   /** One entry per line of the text, top to bottom. */
   readonly lines: readonly TextLine[];

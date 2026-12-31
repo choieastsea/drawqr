@@ -6,7 +6,7 @@ import { utf8 } from "../utf8.js";
 import { type Colors, resolveColors } from "./color.js";
 
 /** Light modules required around the symbol on every side. */
-export const QUIET_ZONE = 4;
+const QUIET_ZONE = 4;
 
 /** Painting order: modules at the bottom, text on top. */
 const ROLES: readonly Role[] = ["module", "picture", "text"];

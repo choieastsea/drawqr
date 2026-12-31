@@ -2,7 +2,7 @@ import type { Target } from "../fit/target.js";
 import { distanceToSegment, type Point } from "../geom/point.js";
 
 /** Weight of "dark" under a stroke. The heaviest wish: every miss bends a letter. */
-export const TEXT_INK_WEIGHT = 4;
+const TEXT_INK_WEIGHT = 4;
 /**
  * A module whose centre is this close to a stroke, in modules, is asked to be
  * dark. Half a module means every module a stroke runs through. Asking only
@@ -12,7 +12,7 @@ export const TEXT_INK_WEIGHT = 4;
  */
 const INK_REACH = 0.5;
 /** Weight of "light" right beside a stroke, which keeps letters from drowning in modules. */
-export const TEXT_HALO_WEIGHT = 2;
+const TEXT_HALO_WEIGHT = 2;
 /** Within this distance of a stroke, in modules, light is wanted at full weight. */
 const HALO_NEAR = 1.3;
 /**

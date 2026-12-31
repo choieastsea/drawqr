@@ -6,11 +6,12 @@ import { fit } from "./fit/fit.js";
 import { Target } from "./fit/target.js";
 import { InkIndex } from "./geom/inkIndex.js";
 import { hashBytes, Rng } from "./geom/rng.js";
-import { type Gap, type Shape, toShape } from "./geom/shapes.js";
+import { type Gap, type Mark, type Shape, toShape } from "./geom/shapes.js";
 import { patternMarks } from "./patterns.js";
 import type { Picture } from "./picture/picture.js";
 import { placePictures } from "./picture/place.js";
 import { wishForPictures } from "./picture/wishes.js";
+import type { BitMatrix } from "./qr/bitMatrix.js";
 import { BlockPlan } from "./qr/blockPlan.js";
 import { planData } from "./qr/encode.js";
 import { SymbolLayout } from "./qr/symbolLayout.js";
@@ -37,6 +38,7 @@ const DENSE_LIMIT = 0.6;
 /** How text is made to agree with the modules under it. */
 export type Fit = "bend" | "keep";
 
+/** Everything `createQr` takes. Only `data` is required. */
 export interface QrInput {
   /** What the symbol encodes. A string is stored as UTF-8. */
   readonly data: string | Uint8Array;
@@ -66,8 +68,10 @@ export interface QrInput {
   readonly seed?: number;
 }
 
+/** A quality problem. The drawing is still valid and is returned. */
 export type Warning = "TEXT_TOO_SMALL" | "STROKES_TOO_DENSE" | "TOO_MUCH_BENDING";
 
+/** What `createQr` decided and how well the artwork fitted. */
 export interface Report {
   /** Size of the encoded data. */
   readonly bytes: number;
@@ -89,6 +93,7 @@ export interface Report {
   readonly warnings: readonly Warning[];
 }
 
+/** A drawing without colours, and the report on how it was made. */
 export interface QrResult {
   readonly drawing: Drawing;
   readonly report: Report;
@@ -156,11 +161,40 @@ async function readText(input: QrInput, size: number, strokeWidth: number): Prom
   if (!input.text || !input.strokes) return { strokes: [], letterSize: 0, lineBoxes: [] };
   const { lines, missing } = await input.strokes.read(input.text);
   if (missing.length > 0) {
-    throw new DrawQrError("MISSING_GLYPH", `no strokes for: ${[...new Set(missing)].join(" ")}`, [
-      ...new Set(missing),
-    ]);
+    const unique = [...new Set(missing)];
+    throw new DrawQrError("MISSING_GLYPH", `no strokes for: ${unique.join(" ")}`, unique);
   }
   return layoutText(lines, size, strokeWidth);
+}
+
+/** Cuts a hole wherever ink sits on the centre of a light module. */
+function cutGaps(matrix: BitMatrix, index: InkIndex): Gap[] {
+  const gaps: Gap[] = [];
+  for (let y = 0; y < matrix.size; y++) {
+    for (let x = 0; x < matrix.size; x++) {
+      if (matrix.get(x, y) || index.centre(x, y) === "clear") continue;
+      const gap = { x: x + 0.5, y: y + 0.5, radius: GAP_RADIUS };
+      gaps.push(gap);
+      index.addGap(gap);
+    }
+  }
+  return gaps;
+}
+
+/** The quiet zone is the engine's: nothing a concept draws may leave the symbol. */
+function requireInside(marks: readonly Mark[], size: number, concept: Concept): void {
+  for (const mark of marks) {
+    const reach = mark.type === "stroke" ? mark.width / 2 : 0;
+    const points = mark.type === "stroke" ? mark.points : mark.rings.flat();
+    for (const [x, y] of points) {
+      if (!(x - reach >= 0 && y - reach >= 0 && x + reach <= size && y + reach <= size)) {
+        throw new DrawQrError(
+          "CONCEPT_INVALID",
+          `concept "${concept.name}" drew outside the symbol at ${x},${y}`,
+        );
+      }
+    }
+  }
 }
 
 /**
@@ -205,7 +239,8 @@ export async function createQr(input: QrInput): Promise<QrResult> {
 
   const bent = bendText(placed.strokes, strokeWidth, matrix);
   const tooMuchBending = bent.bentRatio > AUTO_KEEP_RATIO;
-  const mode: Fit = settings.fit === "auto" ? (tooMuchBending ? "keep" : "bend") : settings.fit;
+  const automatic: Fit = tooMuchBending ? "keep" : "bend";
+  const mode = settings.fit === "auto" ? automatic : settings.fit;
   const textStrokes = mode === "bend" ? bent.strokes : placed.strokes;
 
   const patterns: Shape[] = patternMarks(layout).map((mark) => toShape(mark, "module"));
@@ -217,16 +252,7 @@ export async function createQr(input: QrInput): Promise<QrResult> {
   const index = new InkIndex(size);
   for (const shape of [...patterns, ...pictures, ...text]) index.add(shape);
 
-  // Whatever ink still sits on a light centre gets a hole cut through it.
-  const gaps: Gap[] = [];
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      if (matrix.get(x, y) || index.centre(x, y) === "clear") continue;
-      const gap = { x: x + 0.5, y: y + 0.5, radius: GAP_RADIUS };
-      gaps.push(gap);
-      index.addGap(gap);
-    }
-  }
+  const gaps = cutGaps(matrix, index);
 
   const marks = settings.concept.draw({
     size,
@@ -235,19 +261,7 @@ export async function createQr(input: QrInput): Promise<QrResult> {
     isDark: (x, y) => matrix.get(x, y),
     needsInk: (x, y) => matrix.get(x, y) && index.centre(x, y) !== "ink",
   });
-  // The quiet zone is the engine's: nothing a concept draws may leave the symbol.
-  for (const mark of marks) {
-    const reach = mark.type === "stroke" ? mark.width / 2 : 0;
-    const points = mark.type === "stroke" ? mark.points : mark.rings.flat();
-    for (const [x, y] of points) {
-      if (!(x - reach >= 0 && y - reach >= 0 && x + reach <= size && y + reach <= size)) {
-        throw new DrawQrError(
-          "CONCEPT_INVALID",
-          `concept "${settings.concept.name}" drew outside the symbol at ${x},${y}`,
-        );
-      }
-    }
-  }
+  requireInside(marks, size, settings.concept);
   const drawing: Drawing = {
     size,
     modules: matrix.toBytes(),

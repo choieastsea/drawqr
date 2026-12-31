@@ -5,7 +5,7 @@
 export function utf8(text: string): Uint8Array {
   const bytes: number[] = [];
   for (const char of text) {
-    let code = char.codePointAt(0) as number;
+    let code = char.codePointAt(0) ?? 0;
     if (code >= 0xd800 && code <= 0xdfff) code = 0xfffd;
     if (code < 0x80) {
       bytes.push(code);

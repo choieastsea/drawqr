@@ -3,7 +3,7 @@ import type { Area } from "../geom/shapes.js";
 import { parsePath } from "./path.js";
 
 /** Side of the box picture paths are drawn in. */
-export const PICTURE_BOX = 100;
+const PICTURE_BOX = 100;
 
 /**
  * A filled shape to place among the modules: SVG path data inside a

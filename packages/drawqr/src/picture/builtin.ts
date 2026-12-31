@@ -1,5 +1,6 @@
 import type { Picture } from "./picture.js";
 
+/** A heart, as one filled outline. */
 export const heart: Picture = {
   name: "heart",
   paths: [
@@ -7,6 +8,7 @@ export const heart: Picture = {
   ],
 };
 
+/** A five-pointed star. */
 export const star: Picture = {
   name: "star",
   paths: [

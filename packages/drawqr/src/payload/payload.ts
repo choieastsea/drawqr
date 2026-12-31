@@ -29,6 +29,7 @@ export function sms(number: string, message = ""): string {
   return `SMSTO:${dial(number)}:${message}`;
 }
 
+/** Optional parts of a `mailto:` link. */
 export interface EmailOptions {
   readonly subject?: string;
   readonly body?: string;
@@ -52,6 +53,7 @@ export function geo(latitude: number, longitude: number): string {
   return `geo:${latitude},${longitude}`;
 }
 
+/** A Wi-Fi network to join. */
 export interface WifiOptions {
   /** Network name. */
   readonly ssid: string;

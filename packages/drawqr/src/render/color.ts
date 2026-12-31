@@ -9,7 +9,7 @@ export interface Colors {
   readonly background: string;
 }
 
-export const DEFAULT_COLORS: Colors = {
+const DEFAULT_COLORS: Colors = {
   text: "#000000",
   picture: "#000000",
   module: "#000000",

@@ -12,7 +12,7 @@ import {
  * Smallest version chosen automatically. Below it there are too few padding
  * bits for text to steer the modules.
  */
-export const DEFAULT_MIN_VERSION = 6;
+const DEFAULT_MIN_VERSION = 6;
 
 /** Data codewords with the payload written and the padding left open. */
 export interface DataPlan {

@@ -20,6 +20,7 @@ export type Mark = Stroke | Area;
 /** What a piece of ink is for. Colours are assigned per role when rendering. */
 export type Role = "text" | "picture" | "module";
 
+/** A mark together with what it is for. */
 export type Shape = Mark & { readonly role: Role };
 
 /** A round hole centred on a module. It removes all ink inside it. */
