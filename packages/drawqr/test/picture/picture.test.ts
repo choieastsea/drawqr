@@ -6,7 +6,7 @@ import { boxesOverlap } from "../../src/geom/point.js";
 import { Rng } from "../../src/geom/rng.js";
 import { heart, star } from "../../src/picture/builtin.js";
 import { parsePath } from "../../src/picture/path.js";
-import { pictureArea } from "../../src/picture/picture.js";
+import { pictureAreas } from "../../src/picture/picture.js";
 import { placePictures } from "../../src/picture/place.js";
 import { wishForPictures } from "../../src/picture/wishes.js";
 import { SymbolLayout } from "../../src/qr/symbolLayout.js";
@@ -61,6 +61,22 @@ describe("parsePath", () => {
     }
   });
 
+  it("starts a new subpath where the closed one began", () => {
+    expect(parsePath("M0 0H10V10Z L-10 0 -10 10Z")).toEqual([
+      [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+      ],
+      [
+        [0, 0],
+        [-10, 0],
+        [-10, 10],
+      ],
+    ]);
+    expect(parsePath("M0 0 L5 5 Z L10 0 10 10 Z")).toHaveLength(1);
+  });
+
   it("drops subpaths too short to enclose anything", () => {
     expect(parsePath("M0 0 L1 1")).toEqual([]);
   });
@@ -69,7 +85,8 @@ describe("parsePath", () => {
 describe("built-in pictures", () => {
   it("fill most of their box and contain their middle", () => {
     for (const picture of [heart, star]) {
-      const area = pictureArea(picture, { x0: 0, y0: 0, x1: 100, y1: 100 });
+      const [area] = pictureAreas(picture, { x0: 0, y0: 0, x1: 100, y1: 100 });
+      if (!area) throw new Error("no area");
       const box = bounds(area.rings);
       expect(box.x0).toBeGreaterThanOrEqual(0);
       expect(box.y1).toBeLessThanOrEqual(100);
@@ -94,11 +111,24 @@ describe("placePictures", () => {
         expect(boxesOverlap(box, taken[0]!)).toBe(false);
         for (let y = Math.floor(box.y0); y < box.y1; y++) {
           for (let x = Math.floor(box.x0); x < box.x1; x++) {
-            expect(layout.isPattern(x, y), `${x},${y}`).toBe(false);
-            expect(x === 6 || y === 6).toBe(false);
+            expect(layout.isFunction(x, y), `${x},${y}`).toBe(false);
           }
         }
         for (const other of boxes.slice(i + 1)) expect(boxesOverlap(box, other)).toBe(false);
+      }
+    }
+  });
+
+  it("stays off version information on larger symbols", () => {
+    const large = new SymbolLayout(10);
+    for (let seed = 0; seed < 30; seed++) {
+      for (const area of placePictures([star], 6, large, [], new Rng(seed))) {
+        const box = bounds(area.rings);
+        for (let y = Math.floor(box.y0); y < box.y1; y++) {
+          for (let x = Math.floor(box.x0); x < box.x1; x++) {
+            expect(large.isFunction(x, y), `${x},${y}`).toBe(false);
+          }
+        }
       }
     }
   });
@@ -121,13 +151,30 @@ describe("placePictures", () => {
 describe("wishForPictures", () => {
   it("wants dark inside the outline and light in a frame around it", () => {
     const target = new Target(21);
-    const area = pictureArea(star, { x0: 7, y0: 7, x1: 14, y1: 14 });
-    wishForPictures(target, [area]);
+    wishForPictures(target, pictureAreas(star, { x0: 7, y0: 7, x1: 14, y1: 14 }));
     const at = (x: number, y: number) => y * 21 + x;
     expect(target.darkAt(at(10, 10))).toBe(true);
     expect(target.weightAt(at(10, 10))).toBeGreaterThan(target.weightAt(at(7, 7)));
     expect(target.darkAt(at(7, 7))).toBe(false);
-    expect(target.weightAt(at(6, 10))).toBeGreaterThan(0);
     expect(target.weightAt(at(4, 10))).toBe(0);
+  });
+
+  it("leaves modules free that touch no inked module", () => {
+    const target = new Target(21);
+    // Two bars at the edges of the box; the gap between them is not a halo.
+    const bars = { name: "bars", paths: ["M0 0H100V20H0Z", "M0 80H100V100H0Z"] };
+    wishForPictures(target, pictureAreas(bars, { x0: 5, y0: 5, x1: 15, y1: 15 }));
+    const at = (x: number, y: number) => y * 21 + x;
+    expect(target.darkAt(at(10, 5))).toBe(true);
+    expect(target.darkAt(at(10, 14))).toBe(true);
+    expect(target.weightAt(at(10, 7))).toBeGreaterThan(0);
+    expect(target.weightAt(at(10, 10))).toBe(0);
+  });
+
+  it("fills overlapping paths even when they wind in opposite directions", () => {
+    const target = new Target(21);
+    const overlap = { name: "overlap", paths: ["M0 0H100V100H0Z", "M20 20V80H80V20Z"] };
+    wishForPictures(target, pictureAreas(overlap, { x0: 5, y0: 5, x1: 15, y1: 15 }));
+    expect(target.darkAt(10 * 21 + 10)).toBe(true);
   });
 });

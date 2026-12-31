@@ -154,6 +154,7 @@ export function parsePath(data: string): Point[][] {
   /** Second control point of the previous curve, for the smooth commands. */
   let handle: Point | undefined;
   let handleKind = "";
+  let started = false;
 
   const close = () => {
     if (ring.length >= 3) rings.push(ring);
@@ -165,15 +166,16 @@ export function parsePath(data: string): Point[][] {
     if (letter === undefined) throw invalid("expected a command");
     const kind = letter.toUpperCase();
     const relative = letter !== kind;
-    if (rings.length === 0 && ring.length === 0 && kind !== "M") {
-      throw invalid("path must start with M");
-    }
+    if (!started && kind !== "M") throw invalid("path must start with M");
+    started = true;
     if (kind === "Z") {
       close();
       at = start;
       handle = undefined;
       continue;
     }
+    // Drawing on after a close starts a new subpath where the closed one began.
+    if (ring.length === 0 && kind !== "M") ring.push(at);
     let first = true;
     do {
       const ox = relative ? at[0] : 0;

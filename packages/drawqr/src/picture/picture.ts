@@ -15,14 +15,17 @@ export interface Picture {
   readonly paths: readonly string[];
 }
 
-/** The picture as an area filling `box`. */
-export function pictureArea(picture: Picture, box: Box): Area {
+/**
+ * The picture scaled into `box`, one area per path. Paths stay separate so
+ * that each is filled on its own, as separate SVG paths would be.
+ */
+export function pictureAreas(picture: Picture, box: Box): Area[] {
   const scaleX = (box.x1 - box.x0) / PICTURE_BOX;
   const scaleY = (box.y1 - box.y0) / PICTURE_BOX;
-  const rings = picture.paths.flatMap((path) =>
-    parsePath(path).map((ring) =>
+  return picture.paths.map((path) => ({
+    type: "area",
+    rings: parsePath(path).map((ring) =>
       ring.map(([x, y]) => [box.x0 + x * scaleX, box.y0 + y * scaleY] as const),
     ),
-  );
-  return { type: "area", rings };
+  }));
 }
