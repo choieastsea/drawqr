@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>drawqr example</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; margin: 0; color: #17130a; background: #f6f3ec; }
+      main { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 24px; max-width: 1040px; margin: 0 auto; padding: 24px; }
+      @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      p { margin: 0 0 16px; color: #5c554a; }
+      form { display: grid; gap: 12px; align-content: start; }
+      label { display: grid; gap: 4px; font-weight: 600; }
+      label.row { grid-template-columns: 1fr auto; align-items: center; }
+      input, select, textarea, button { font: inherit; padding: 6px 8px; border: 1px solid #c9c2b3; border-radius: 6px; background: #fff; }
+      input[type="color"] { padding: 0; width: 44px; height: 32px; }
+      textarea { resize: vertical; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      button { cursor: pointer; font-weight: 600; }
+      #preview { background: #fff; border: 1px solid #c9c2b3; border-radius: 12px; padding: 12px; }
+      #preview svg { display: block; width: 100%; height: auto; }
+      #report { font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; margin-top: 12px; color: #5c554a; }
+      #problem { color: #b01a16; font-weight: 600; min-height: 1.5em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <form id="controls">
+        <div>
+          <h1>drawqr</h1>
+          <p>Everything runs in this page. Nothing you type is sent anywhere.</p>
+        </div>
+        <label>Data <input name="data" value="https://example.com" /></label>
+        <label>Words <textarea name="text" rows="3">Hello
+world</textarea></label>
+        <label>Font file (.ttf, .otf) <input name="font" type="file" accept=".ttf,.otf,.ttc" /></label>
+        <div class="pair">
+          <label>Concept <select name="concept"><option>doodle</option><option>bars</option></select></label>
+          <label>Fit <select name="fit"><option>auto</option><option>bend</option><option>keep</option></select></label>
+        </div>
+        <div class="pair">
+          <label>Line width <input name="strokeWidth" type="number" min="0.4" max="0.6" step="0.05" value="0.6" /></label>
+          <label>Pictures <input name="pictureCount" type="number" min="0" max="6" value="2" /></label>
+        </div>
+        <div class="pair">
+          <label>Seed <input name="seed" type="number" value="7" /></label>
+          <label>&nbsp;<button type="button" id="shuffle">Shuffle</button></label>
+        </div>
+        <label class="row">Words <input name="colorText" type="color" value="#b01a16" /></label>
+        <label class="row">Pictures <input name="colorPicture" type="color" value="#1a56b0" /></label>
+        <label class="row">Modules <input name="colorModule" type="color" value="#17130a" /></label>
+        <label class="row">Background <input name="colorBackground" type="color" value="#ffffff" /></label>
+        <button type="button" id="download">Download SVG</button>
+      </form>
+      <section>
+        <div id="problem"></div>
+        <div id="preview"></div>
+        <div id="report"></div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
