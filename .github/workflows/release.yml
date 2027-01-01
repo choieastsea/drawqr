@@ -1,0 +1,58 @@
+name: Release
+
+# Publishes both packages to npm when a version tag is pushed. There is no npm
+# token: npm trusts this workflow file in this repository (trusted publishing),
+# so each package must name `release.yml` as its trusted publisher on npmjs.com.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check that the tag is the version of both packages
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          for package in packages/drawqr packages/strokes; do
+            version="v$(node -p "require('./$package/package.json').version")"
+            if [ "$version" != "$TAG" ]; then
+              echo "::error::$package is $version but the tag is $TAG"
+              exit 1
+            fi
+          done
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # drawqr goes first: drawqr-strokes depends on it. A version that is
+      # already on npm is skipped, so a run that failed half way can be repeated.
+      - name: Publish
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          for name in drawqr drawqr-strokes; do
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+            else
+              npm publish -w "$name" --access public
+            fi
+          done

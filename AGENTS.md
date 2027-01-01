@@ -187,6 +187,18 @@ testkit scan prints, not only at whether it passes:
 - One logical unit per commit. Tests travel with the code they cover.
 - No `Co-authored-by` trailers and no tool attribution lines.
 
+## Releases
+
+Only the maintainer releases. `.github/workflows/release.yml` publishes both
+packages when a tag `vX.Y.Z` is pushed, after the same checks as CI. It holds
+no npm token; npm trusts that workflow file by name, so do not rename it.
+
+1. Set the same version in `packages/drawqr` and `packages/strokes`, and the
+   `drawqr` range in every `package.json` that depends on it. Commit as
+   `chore(repo): release X.Y.Z`.
+2. Tag that commit `vX.Y.Z` and push the tag. The workflow refuses a tag that
+   differs from the package versions.
+
 ## Pull requests and issues
 
 - Do not open, comment on or mark ready a pull request or an issue unless the
