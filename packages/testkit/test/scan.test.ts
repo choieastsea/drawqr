@@ -5,11 +5,20 @@ import { fontStrokes } from "drawqr-strokes";
 import { describe, expect, it } from "vitest";
 import { conditions, type ScanResult, scan } from "../src/index.js";
 
-const font = fontStrokes(
-  readFileSync(
-    fileURLToPath(new URL("../../strokes/test/fixtures/IndieFlower-Regular.ttf", import.meta.url)),
-  ),
-);
+function fixture(file: string): Uint8Array {
+  return readFileSync(
+    fileURLToPath(new URL(`../../strokes/test/fixtures/${file}`, import.meta.url)),
+  );
+}
+
+/** Hangul packs more strokes into a letter than Latin does, so it leaves less room. */
+const WORDS = {
+  english: { text: "Hello\nworld", strokes: fontStrokes(fixture("IndieFlower-Regular.ttf")) },
+  korean: {
+    text: "안녕!\n만나서\n반가워",
+    strokes: fontStrokes(fixture("NanumPenScript-Regular.ttf")),
+  },
+};
 const DATA = "https://example.com";
 const SEEDS = [1, 2, 3];
 
@@ -23,13 +32,13 @@ async function scanAll(
   concept: Concept,
   fit: "bend" | "keep",
   ink: keyof typeof INKS,
+  words: keyof typeof WORDS,
 ): Promise<ScanResult[]> {
   const results: ScanResult[] = [];
   for (const seed of SEEDS) {
     const { drawing } = await createQr({
       data: DATA,
-      text: "Hello\nworld",
-      strokes: font,
+      ...WORDS[words],
       concept,
       fit,
       seed,
@@ -48,19 +57,21 @@ function rate(results: readonly ScanResult[], decoder: string, condition?: strin
 }
 
 describe.each([
-  ["doodle", "bend", "black", concepts.doodle],
-  ["bars", "bend", "black", concepts.bars],
-  ["doodle", "keep", "black", concepts.doodle],
-  ["doodle", "bend", "coloured", concepts.doodle],
-  ["bars", "bend", "coloured", concepts.bars],
-] as const)("%s with fit %s in %s ink", (_name, fit, ink, concept) => {
+  ["doodle", "bend", "black", "english", concepts.doodle],
+  ["bars", "bend", "black", "english", concepts.bars],
+  ["doodle", "keep", "black", "english", concepts.doodle],
+  ["doodle", "bend", "coloured", "english", concepts.doodle],
+  ["bars", "bend", "coloured", "english", concepts.bars],
+  ["doodle", "bend", "black", "korean", concepts.doodle],
+  ["bars", "bend", "coloured", "korean", concepts.bars],
+] as const)("%s with fit %s in %s ink, %s words", (_name, fit, ink, words, concept) => {
   it("reads back from every clean and blurred render, and from most other rough ones", async () => {
-    const results = await scanAll(concept, fit, ink);
+    const results = await scanAll(concept, fit, ink, words);
     const summary = Object.keys(conditions).map(
       (c) =>
         `${c} zxing ${rate(results, "zxing", c).toFixed(2)} jsqr ${rate(results, "jsqr", c).toFixed(2)}`,
     );
-    console.info(`${concept.name}/${fit}/${ink}: ${summary.join(" | ")}`);
+    console.info(`${concept.name}/${fit}/${ink}/${words}: ${summary.join(" | ")}`);
     expect(results.every((r) => r.text === null || r.text === DATA)).toBe(true);
     expect(rate(results, "zxing", "original")).toBe(1);
     expect(rate(results, "jsqr", "original")).toBe(1);

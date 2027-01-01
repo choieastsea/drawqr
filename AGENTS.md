@@ -121,10 +121,12 @@ Two findings are encoded in constants; do not change them without running
   mark that stands alone is drawn 0.8 wide (`DOT_WIDTH` in `createQr.ts`,
   passed to concepts as `dotWidth`), which brought that down to 2 or 3.
 - A passing scan can hide a thin margin. The scan test therefore also runs
-  with coloured ink, which fails first.
+  with coloured ink and with Korean words, which fail first: Hangul packs
+  more strokes into a letter than Latin does.
 
 When you change how anything is drawn, look at the per-condition rates the
-testkit scan prints, not only at whether it passes.
+testkit scan prints, not only at whether it passes:
+`npx vitest run packages/testkit/test/scan.test.ts --silent=false`.
 
 ## Design rules
 
@@ -199,7 +201,8 @@ testkit scan prints, not only at whether it passes.
 - Do not copy code from other QR art projects. The engine is written from
   scratch; third-party projects are reading material only.
 - Do not add a runtime dependency to `packages/drawqr`.
-- Do not put fonts, decoders, or network calls in the engine. The only font
-  in the repository is the OFL test fixture under `packages/strokes/test`.
+- Do not put fonts, decoders, or network calls in the engine. The only fonts
+  in the repository are the two OFL test fixtures under `packages/strokes/test`
+  (Latin and Korean). Do not add another without a script that needs it.
 - Do not use "QR Code" in package or API names; it is a registered trademark.
 - Do not publish, tag, or push without being asked.

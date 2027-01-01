@@ -380,7 +380,9 @@ Bug reports, concepts and stroke sources are welcome. Start with
 
 ## License
 
-[MIT](./LICENSE). The test fixture font Indie Flower is under the
-[SIL Open Font License](./packages/strokes/test/fixtures/OFL.txt).
+[MIT](./LICENSE). The test fixture fonts are under the SIL Open
+Font License:
+[Indie Flower](./packages/strokes/test/fixtures/IndieFlower-OFL.txt) and
+[Nanum Pen Script](./packages/strokes/test/fixtures/NanumPenScript-OFL.txt).
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.

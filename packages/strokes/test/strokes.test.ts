@@ -203,6 +203,26 @@ describe("fontStrokes", () => {
     }
   });
 
+  it("reads Hangul from a Korean font", async () => {
+    const korean = fontStrokes(
+      readFileSync(
+        fileURLToPath(new URL("./fixtures/NanumPenScript-Regular.ttf", import.meta.url)),
+      ),
+    );
+    const { lines, missing } = await korean.read("안녕!\n반가워");
+    expect(missing).toEqual([]);
+    expect(lines).toHaveLength(2);
+    // Three syllables need more strokes than two and a mark.
+    expect(lines[1]!.strokes.length).toBeGreaterThan(3);
+    const { drawing } = await createQr({
+      data: "https://example.com",
+      text: "안녕!\n반가워",
+      strokes: korean,
+      seed: 3,
+    });
+    expect(verify(drawing)).toEqual([]);
+  });
+
   it("stops createQr when a character is missing", async () => {
     const attempt = createQr({ data: "x", text: "안녕", strokes: source });
     await expect(attempt).rejects.toMatchObject({ code: "MISSING_GLYPH", missing: ["안", "녕"] });
