@@ -22,24 +22,39 @@ const HALO_NEAR = 1.3;
  */
 const HALO_FAR = 3;
 
+/** A line that may be wider than the words, such as the caller's ink. */
+interface WideLine {
+  readonly points: readonly Point[];
+  readonly width: number;
+}
+
 /**
  * Asks for dark modules along the strokes and light ones around them, less
- * insistently with distance.
+ * insistently with distance. Lines in `wide` that cover more than
+ * `INK_REACH` on each side are measured from their edge, so that every module
+ * they run through is asked to be dark as well.
  */
-export function wishForText(target: Target, strokes: readonly (readonly Point[])[]): void {
+export function wishForText(
+  target: Target,
+  strokes: readonly (readonly Point[])[],
+  wide: readonly WideLine[] = [],
+): void {
   const size = target.size;
   const nearest = new Float64Array(size * size).fill(Number.POSITIVE_INFINITY);
-  for (const stroke of strokes) {
+  const lines = [...strokes.map((points) => ({ points, width: 0 })), ...wide];
+  for (const { points: stroke, width } of lines) {
+    const extra = Math.max(0, width / 2 - INK_REACH);
+    const far = HALO_FAR + extra;
     for (let i = stroke.length === 1 ? 0 : 1; i < stroke.length; i++) {
       const a = stroke[Math.max(0, i - 1)] as Point;
       const b = stroke[i] as Point;
-      const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0]) - HALO_FAR));
-      const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]) - HALO_FAR));
-      const x1 = Math.min(size - 1, Math.floor(Math.max(a[0], b[0]) + HALO_FAR));
-      const y1 = Math.min(size - 1, Math.floor(Math.max(a[1], b[1]) + HALO_FAR));
+      const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0]) - far));
+      const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]) - far));
+      const x1 = Math.min(size - 1, Math.floor(Math.max(a[0], b[0]) + far));
+      const y1 = Math.min(size - 1, Math.floor(Math.max(a[1], b[1]) + far));
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
-          const d = distanceToSegment([x + 0.5, y + 0.5], a, b);
+          const d = distanceToSegment([x + 0.5, y + 0.5], a, b) - extra;
           if (d < (nearest[y * size + x] as number)) nearest[y * size + x] = d;
         }
       }

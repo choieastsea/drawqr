@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { type Concept, concepts, createQr, pictures, toSvg } from "drawqr";
+import { type Concept, concepts, createQr, type Ink, pictures, type QrInput, toSvg } from "drawqr";
 import { fontStrokes } from "drawqr-strokes";
 import { describe, expect, it } from "vitest";
 import { conditions, type ScanResult, scan } from "../src/index.js";
@@ -19,6 +19,47 @@ const WORDS = {
     strokes: fontStrokes(fixture("NanumPenScript-Regular.ttf")),
   },
 };
+/** A face drawn with a pen wider than the engine's own lines, in two colours. */
+const PEN: Ink = {
+  size: 41,
+  strokes: [
+    {
+      width: 1,
+      group: "pen",
+      points: Array.from({ length: 49 }, (_, i) => {
+        const turn = (i / 48) * Math.PI * 2;
+        return [20.5 + 9 * Math.cos(turn), 20.5 + 9 * Math.sin(turn)] as const;
+      }),
+    },
+    {
+      width: 2,
+      group: "eyes",
+      points: [
+        [17, 17],
+        [17, 19],
+      ],
+    },
+    {
+      width: 2,
+      group: "eyes",
+      points: [
+        [24, 17],
+        [24, 19],
+      ],
+    },
+    {
+      width: 1,
+      group: "pen",
+      points: [
+        [16, 23],
+        [18, 25.5],
+        [20.5, 26.3],
+        [23, 25.5],
+        [25, 23],
+      ],
+    },
+  ],
+};
 const DATA = "https://example.com";
 const SEEDS = [1, 2, 3];
 
@@ -26,19 +67,25 @@ const SEEDS = [1, 2, 3];
 const INKS = {
   black: { text: "#17130a", picture: "#b01a16" },
   coloured: { text: "#0b5d3b", picture: "#b01a16", module: "#1b1b1b" },
+  pens: {
+    picture: "#b01a16",
+    module: "#4b5563",
+    groups: { pen: "#a81a16", eyes: "#1a4fa3" },
+  },
 };
 
 async function scanAll(
   concept: Concept,
   fit: "bend" | "keep",
   ink: keyof typeof INKS,
-  words: keyof typeof WORDS,
+  words: keyof typeof WORDS | "pen",
 ): Promise<ScanResult[]> {
+  const artwork: Partial<QrInput> = words === "pen" ? { ink: PEN } : WORDS[words];
   const results: ScanResult[] = [];
   for (const seed of SEEDS) {
     const { drawing } = await createQr({
       data: DATA,
-      ...WORDS[words],
+      ...artwork,
       concept,
       fit,
       seed,
@@ -64,6 +111,8 @@ describe.each([
   ["bars", "bend", "coloured", "english", concepts.bars],
   ["doodle", "bend", "black", "korean", concepts.doodle],
   ["bars", "bend", "coloured", "korean", concepts.bars],
+  ["doodle", "keep", "pens", "pen", concepts.doodle],
+  ["bars", "keep", "pens", "pen", concepts.bars],
 ] as const)("%s with fit %s in %s ink, %s words", (_name, fit, ink, words, concept) => {
   it("reads back from every clean and blurred render, and from most other rough ones", async () => {
     const results = await scanAll(concept, fit, ink, words);

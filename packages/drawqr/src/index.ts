@@ -8,6 +8,7 @@ export { DrawQrError } from "./errors.js";
 export type { Point } from "./geom/point.js";
 export type { Rng } from "./geom/rng.js";
 export type { Area, Gap, Mark, Role, Shape, Stroke } from "./geom/shapes.js";
+export type { Ink, InkStroke } from "./ink/ink.js";
 export * as payload from "./payload/payload.js";
 export * as pictures from "./picture/builtin.js";
 export type { Picture } from "./picture/picture.js";

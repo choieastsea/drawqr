@@ -131,6 +131,14 @@ describe("wishForText", () => {
     expect(target.darkAt(3 * 5 + 2)).toBe(false);
     expect(target.weightAt(3 * 5 + 2)).toBeGreaterThan(0);
   });
+
+  it("asks for dark under the whole width of a wide line", () => {
+    const target = new Target(11);
+    const points = [[0.5, 5.5] as const, [10.5, 5.5] as const];
+    wishForText(target, [], [{ points, width: 3.2 }]);
+    const column = Array.from({ length: 11 }, (_, y) => target.darkAt(y * 11 + 5));
+    expect(column).toEqual(column.map((_, y) => Math.abs(y - 5) < 1.6));
+  });
 });
 
 describe("bendText", () => {

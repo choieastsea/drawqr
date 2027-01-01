@@ -56,11 +56,27 @@ export function toSvg(drawing: Drawing, colors?: Partial<Colors>): string {
   parts.push(
     `<g transform="translate(${QUIET_ZONE} ${QUIET_ZONE})"${mask} stroke-linecap="round" stroke-linejoin="round">`,
   );
+  const groups = new Map(Object.entries(palette.groups ?? {}));
   for (const role of ROLES) {
-    const colour = palette[role];
+    let colour = palette[role];
+    let group: string | undefined;
     const linesByWidth = new Map<number, string[]>();
+    const flush = () => {
+      for (const [width, lines] of linesByWidth) {
+        parts.push(
+          `<path fill="none" stroke="${colour}" stroke-width="${num(width)}" d="${lines.join("")}"/>`,
+        );
+      }
+      linesByWidth.clear();
+    };
     for (const shape of drawing.shapes) {
       if (shape.role !== role) continue;
+      if (shape.group !== group) {
+        // Groups may cross, so each run is painted before the next one starts.
+        flush();
+        group = shape.group;
+        colour = (group === undefined ? undefined : groups.get(group)) ?? palette[role];
+      }
       if (shape.type === "area") {
         const d = shape.rings.map((ring) => `${polyline(ring)}Z`).join("");
         parts.push(`<path fill="${colour}" d="${d}"/>`);
@@ -70,11 +86,7 @@ export function toSvg(drawing: Drawing, colors?: Partial<Colors>): string {
       lines.push(polyline(shape.points));
       linesByWidth.set(shape.width, lines);
     }
-    for (const [width, lines] of linesByWidth) {
-      parts.push(
-        `<path fill="none" stroke="${colour}" stroke-width="${num(width)}" d="${lines.join("")}"/>`,
-      );
-    }
+    flush();
   }
   parts.push("</g></svg>");
   return parts.join("");
