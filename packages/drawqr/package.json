@@ -1,6 +1,6 @@
 {
   "name": "drawqr",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Draw scannable QR codes with words in any language.",
   "license": "MIT",
   "author": "choieastsea (https://github.com/choieastsea)",

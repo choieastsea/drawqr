@@ -1,6 +1,6 @@
 {
   "name": "drawqr-strokes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turn font files into strokes for drawqr, for any script.",
   "license": "MIT",
   "author": "choieastsea (https://github.com/choieastsea)",
