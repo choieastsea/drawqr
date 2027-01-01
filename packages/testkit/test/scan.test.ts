@@ -54,7 +54,7 @@ describe.each([
   ["doodle", "bend", "coloured", concepts.doodle],
   ["bars", "bend", "coloured", concepts.bars],
 ] as const)("%s with fit %s in %s ink", (_name, fit, ink, concept) => {
-  it("reads back from a clean render with every decoder, and from most rough ones", async () => {
+  it("reads back from every clean and blurred render, and from most other rough ones", async () => {
     const results = await scanAll(concept, fit, ink);
     const summary = Object.keys(conditions).map(
       (c) =>

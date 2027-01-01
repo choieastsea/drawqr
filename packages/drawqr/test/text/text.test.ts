@@ -72,6 +72,11 @@ describe("layoutText", () => {
     });
   });
 
+  it("drops empty strokes", () => {
+    const placed = layoutText([{ strokes: [[], ...boxes(1).strokes] }], 25, 0.6);
+    expect(placed.strokes).toHaveLength(1);
+  });
+
   it("skips blank lines but keeps their height", () => {
     const withBlank = layoutText([boxes(2), { strokes: [] }, boxes(2)], 41, 0.6);
     const without = layoutText([boxes(2), boxes(2)], 41, 0.6);
@@ -165,20 +170,36 @@ describe("bendText", () => {
     expect(strokes[0]).toHaveLength(5);
   });
 
-  it("ignores empty strokes and refuses widths it cannot route", () => {
-    const line = [
-      [1.5, 2.5],
-      [3.5, 2.5],
-    ] as const;
+  const line = [
+    [1.5, 2.5],
+    [3.5, 2.5],
+  ] as const;
+
+  it("passes an empty stroke through and still bends the others", () => {
     const { strokes, bentRatio } = bendText([[], line], 0.6, new BitMatrix(5));
     expect(strokes[0]).toEqual([]);
     expect(bentRatio).toBeGreaterThan(0);
+  });
+
+  it("refuses a width too large to pass between two centres", () => {
     expect(() => bendText([line], 0.9, new BitMatrix(5))).toThrow(RangeError);
   });
 
-  it("drops empty strokes during layout", () => {
-    const placed = layoutText([{ strokes: [[], ...boxes(1).strokes] }], 25, 0.6);
-    expect(placed.strokes).toHaveLength(1);
+  it("slides a stroke that lies wholly on a light centre off it, keeping its shape", () => {
+    const tick: Point[] = [
+      [2.4, 2.55],
+      [2.6, 2.55],
+    ];
+    const [moved] = bendText([tick], 0.6, new BitMatrix(5)).strokes;
+    const index = new InkIndex(5);
+    index.add({ type: "stroke", width: 0.6, points: moved ?? [] });
+    expect(index.centre(2, 2)).toBe("clear");
+    const after = extent([moved ?? []]);
+    expect(after.x1 - after.x0).toBeCloseTo(0.2, 6);
+    expect(after.y1 - after.y0).toBeCloseTo(0, 6);
+    // The tick sat just below the centre, so that is the side it leaves on.
+    expect(after.y0).toBeGreaterThan(2.55);
+    expect(after.y0).toBeLessThan(3);
   });
 
   it("reports how much of the text moved", () => {

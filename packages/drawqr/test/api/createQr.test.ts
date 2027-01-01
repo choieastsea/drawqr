@@ -64,24 +64,24 @@ describe("createQr", () => {
     expect(drawing.shapes.every((shape) => shape.role === "module")).toBe(true);
   });
 
-  it("accepts bytes and every supported width, level and version", async () => {
-    for (const strokeWidth of [0.4, 0.5, 0.6]) {
-      for (const level of ["L", "M"] as const) {
-        for (const version of [3, 6, 9]) {
-          const data = Uint8Array.from([0, 255, 17, 34]);
-          const { drawing, report } = await createQr({
-            ...base,
-            data,
-            strokeWidth,
-            level,
-            version,
-          });
-          expect(verify(drawing)).toEqual([]);
-          expect(decodeMatrix(new BitMatrix(drawing.size, drawing.modules))).toEqual(data);
-          expect(report).toMatchObject({ version, level, bytes: 4 });
-        }
-      }
-    }
+  it("encodes bytes as they are", async () => {
+    const data = Uint8Array.from([0, 255, 17, 34]);
+    const { drawing, report } = await createQr({ ...base, data });
+    expect(decodeMatrix(new BitMatrix(drawing.size, drawing.modules))).toEqual(data);
+    expect(report.bytes).toBe(4);
+  });
+
+  it.each(
+    [0.4, 0.5, 0.6].flatMap((strokeWidth) =>
+      (["L", "M"] as const).flatMap((level) =>
+        [3, 6, 9].map((version) => ({ strokeWidth, level, version })),
+      ),
+    ),
+  )("stays valid at width $strokeWidth, level $level, version $version", async (options) => {
+    const { drawing, report } = await createQr({ ...base, ...options });
+    expect(verify(drawing)).toEqual([]);
+    expect(decode(drawing.modules, drawing.size)).toBe("https://example.com");
+    expect(report).toMatchObject({ version: options.version, level: options.level });
   });
 
   it("makes most modules under the text agree, so little has to bend", async () => {
@@ -139,31 +139,38 @@ describe("createQr", () => {
     await expect(attempt).rejects.toMatchObject({ code: "MISSING_GLYPH", missing: ["?"] });
   });
 
-  it("rejects options it cannot honour", async () => {
-    const bad: Partial<QrInput>[] = [
-      { strokeWidth: 0.2 },
-      { strokeWidth: 0.9 },
-      { level: "H" as "L" },
-      { fit: "snap" as "bend" },
-      { pictureCount: -1 },
-      { seed: Number.NaN },
-      { version: 0 },
-      { data: 5 as unknown as string },
-      { pictures: [{ name: "bad", paths: ['M0 0"><script>'] }] },
-    ];
-    for (const options of bad) {
-      expect(await code(() => createQr({ ...base, ...options })), JSON.stringify(options)).toBe(
-        "INVALID_OPTION",
-      );
-    }
+  it.each<Partial<QrInput>>([
+    { strokeWidth: 0.2 },
+    { strokeWidth: 0.9 },
+    { level: "H" as "L" },
+    { fit: "snap" as "bend" },
+    { pictureCount: -1 },
+    { seed: Number.NaN },
+    { version: 0 },
+    { data: 5 as unknown as string },
+    { pictures: [{ name: "bad", paths: ['M0 0"><script>'] }] },
+  ])("rejects the option %j", async (options) => {
+    expect(await code(() => createQr({ ...base, ...options }))).toBe("INVALID_OPTION");
+  });
+
+  it("asks for a stroke source when there is text", async () => {
     expect(await code(() => createQr({ data: "a", text: "no source" }))).toBe("INVALID_OPTION");
+  });
+
+  it("says so when the data does not fit the chosen version", async () => {
     expect(await code(() => createQr({ ...base, data: "z".repeat(200), version: 6 }))).toBe(
       "DATA_TOO_LONG",
     );
   });
 
-  it("refuses a concept that breaks the rules", async () => {
+  it("refuses a concept that leaves a dark module without ink", async () => {
     const lazy: Concept = { name: "lazy", draw: () => [] };
+    await expect(createQr({ ...base, concept: lazy })).rejects.toThrow(
+      /"lazy" left module .* without ink/,
+    );
+  });
+
+  it("refuses a concept that inks light modules", async () => {
     const flood: Concept = {
       name: "flood",
       draw: ({ size }) => [
@@ -180,18 +187,20 @@ describe("createQr", () => {
         },
       ],
     };
-    await expect(createQr({ ...base, concept: lazy })).rejects.toThrow(
-      /"lazy" left module .* without ink/,
-    );
     await expect(createQr({ ...base, concept: flood })).rejects.toMatchObject({
       code: "CONCEPT_INVALID",
     });
+  });
+
+  it.each([
+    ["outside the symbol", -2],
+    ["at a coordinate that is not a number", Number.NaN],
+  ])("refuses a concept that draws %s", async (_where, x) => {
     const spill: Concept = {
       name: "spill",
       draw: (context) => [
         ...concepts.bars.draw(context),
-        { type: "stroke", width: 0.6, points: [[-2, 5]] },
-        { type: "stroke", width: 0.6, points: [[Number.NaN, 5]] },
+        { type: "stroke", width: 0.6, points: [[x, 5]] },
       ],
     };
     await expect(createQr({ ...base, concept: spill })).rejects.toThrow(/outside the symbol/);
