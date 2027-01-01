@@ -24,7 +24,7 @@
     "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
-    "drawqr": "^0.0.0",
-    "drawqr-strokes": "^0.0.0"
+    "drawqr": "^0.1.0",
+    "drawqr-strokes": "^0.1.0"
   }
 }
