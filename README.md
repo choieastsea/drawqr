@@ -2,6 +2,9 @@
 
 > Draw scannable QR codes with words in any language.
 
+[![drawqr on npm](https://img.shields.io/npm/v/drawqr?label=drawqr)](https://www.npmjs.com/package/drawqr)
+[![drawqr-strokes on npm](https://img.shields.io/npm/v/drawqr-strokes?label=drawqr-strokes)](https://www.npmjs.com/package/drawqr-strokes)
+
 drawqr turns a link and a short phrase into a QR symbol whose modules are drawn
 as handwriting, doodles and bars instead of squares. It runs entirely in your
 process, in Node or in the browser, and returns SVG.
