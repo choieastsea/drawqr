@@ -170,6 +170,20 @@ describe("fontStrokes", () => {
     expect((await source.read("🎉🎉")).missing).toEqual(["🎉", "🎉"]);
   });
 
+  it("leaves room for white space the font has no glyph for", async () => {
+    const right = async (text: string) =>
+      Math.max(...(await source.read(text)).lines[0]!.strokes.flat().map((p) => p[0]));
+    const { missing } = await source.read("l\tl");
+    expect(missing).toEqual([]);
+    expect((await right("l\tl")) - (await right("ll"))).toBeGreaterThan(0.2);
+  });
+
+  it("accepts an ArrayBuffer and a face index", async () => {
+    const buffer = font.buffer.slice(font.byteOffset, font.byteOffset + font.byteLength);
+    const same = fontStrokes(buffer, { faceIndex: 0 });
+    expect(await same.read("drawqr")).toEqual(await source.read("drawqr"));
+  });
+
   it("gives the same strokes every time", async () => {
     expect(await fontStrokes(font).read("drawqr")).toEqual(await source.read("drawqr"));
   });
