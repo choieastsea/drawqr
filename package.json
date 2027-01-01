@@ -12,6 +12,7 @@
   "scripts": {
     "typecheck": "npm run build -w drawqr -w drawqr-strokes && npm run typecheck --workspaces --if-present",
     "test": "vitest run",
+    "test:unit": "vitest run --exclude '**/scan.test.ts'",
     "lint": "biome check .",
     "format": "biome check --write .",
     "build": "npm run build --workspaces --if-present",

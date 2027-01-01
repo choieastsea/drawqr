@@ -11,7 +11,8 @@ be broken.
 ```sh
 npm install          # once, at the repository root
 npm run typecheck    # builds drawqr and drawqr-strokes, then tsc for every package
-npm test             # vitest, all packages (the testkit scan takes about 20 s)
+npm test             # vitest, all packages (the testkit scan takes about 45 s)
+npm run test:unit    # the same without the scan; a few seconds, for use while editing
 npm run lint         # biome check
 npm run format       # biome check --write
 npm run build        # emit dist/ for every package
