@@ -47,6 +47,33 @@ describe("toSvg", () => {
     );
   });
 
+  it("paints groups in their own colour and in the order they were given", () => {
+    const dot = (x: number, group?: string) => ({
+      type: "stroke" as const,
+      role: "text" as const,
+      width: 1,
+      points: [[x, 1] as const],
+      ...(group === undefined ? {} : { group }),
+    });
+    const svg = toSvg(
+      { ...tiny, shapes: [dot(0, "a"), dot(1, "a"), dot(2, "b"), dot(3, "a"), dot(4)] },
+      { text: "#123", groups: { a: "#a00", b: "#00b" } },
+    );
+    const strokes = [...svg.matchAll(/stroke="(#[^"]+)" stroke-width="1" d="([^"]+)"/g)];
+    expect(strokes.map(([, colour, d]) => [colour, d])).toEqual([
+      ["#a00", "M0 1h0M1 1h0"],
+      ["#00b", "M2 1h0"],
+      ["#a00", "M3 1h0"],
+      ["#123", "M4 1h0"],
+    ]);
+  });
+
+  it("never writes a group name into the markup", () => {
+    const shapes = tiny.shapes.map((shape) => ({ ...shape, group: '"><script>' }));
+    expect(toSvg({ ...tiny, shapes })).not.toContain("script");
+    expect(() => toSvg(tiny, { groups: { a: '#fff"/><script>' } })).toThrow(DrawQrError);
+  });
+
   it("leaves out the background when asked", () => {
     expect(toSvg(tiny, { background: "none" })).not.toContain("<rect");
   });
@@ -79,6 +106,12 @@ describe("checkColors", () => {
     expect(check.module).toBeCloseTo(21);
     expect(check.lowest).toBe(check.text);
     expect(check.darkOnLight).toBe(true);
+  });
+
+  it("counts the colours of groups", () => {
+    const check = checkColors({ groups: { pen: "#777777" } });
+    expect(check.text).toBeCloseTo(21);
+    expect(check.lowest).toBeCloseTo(4.48, 1);
   });
 
   it("notices light ink on a dark background", () => {

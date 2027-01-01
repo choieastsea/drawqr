@@ -42,6 +42,7 @@ packages/drawqr/src/     the engine (published as `drawqr`)
   geom/        points, shapes, ink index, seeded RNG
   fit/         GF(2) solver that picks padding bits to match a target
   text/        StrokeSource contract, layout, wishes, bending
+  ink/         strokes the caller placed: scaling, checks, edge dots
   picture/     SVG path parsing, placement, wishes, built-in pictures
   concepts/    Concept contract and the built-in concepts: doodle, bars
   verify/      module-centre check of a finished drawing
@@ -59,7 +60,7 @@ examples/web/            a Vite page that uses the public packages only
 Dependencies point one way:
 
 ```
-qr, geom  →  fit  →  text, picture  →  concepts  →  verify, render  →  createQr  →  index.ts
+qr, geom  →  fit  →  text, ink, picture  →  concepts  →  verify, render  →  createQr  →  index.ts
 ```
 
 A module never imports from a module to its right. `geom` and `qr` import
@@ -74,6 +75,7 @@ previous stage's output.
 1. `planData` (`qr/`): data to codewords with the padding left open.
 2. `StrokeSource.read`, `layoutText` (`text/`): the caller's source turns text
    into strokes in em units; layout scales and centres them on the grid.
+   `placeInk` (`ink/`) scales the caller's own strokes and never moves them.
 3. `placePictures` (`picture/`): pictures go where no function module, text or
    other picture is.
 4. `wishForText`, `wishForPictures`: each writes the colour it wants per
@@ -81,7 +83,9 @@ previous stage's output.
 5. `fit` (`fit/`): padding bits and the mask are chosen to grant the heaviest
    wishes first.
 6. `bendText` (`text/`): strokes are routed around the centres of light
-   modules the fit could not turn dark. In `keep` mode they stay put.
+   modules the fit could not turn dark. In `keep` mode, and for ink wider than
+   `MAX_STROKE_WIDTH`, they stay put. `fillEdges` (`ink/`) then completes the
+   dark modules that ink covers only in part.
 7. Gap cutting (`createQr.ts`): any ink still on a light centre gets a hole.
 8. `Concept.draw`: the concept inks every dark module nothing else covers.
 9. `verify`: every module centre is sampled against the matrix.
@@ -101,7 +105,8 @@ wrong even if all tests pass.
 4. **The core is portable.** `packages/drawqr` has no runtime dependencies and
    uses no DOM, `fs`, or other platform API.
 5. **Colour arrives last.** Nothing before `render/` knows about colour.
-   Shapes carry a role (`text`, `picture`, `module`).
+   Shapes carry a role (`text`, `picture`, `module`) and, for ink, the
+   caller's group name.
 6. **SVG output is safe to inject.** Every value interpolated into SVG is a
    number formatted by the engine or a colour that passed the strict parser.
 

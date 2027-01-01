@@ -5,8 +5,11 @@ import { DrawQrError } from "./errors.js";
 import { fit } from "./fit/fit.js";
 import { Target } from "./fit/target.js";
 import { InkIndex } from "./geom/inkIndex.js";
+import type { Point } from "./geom/point.js";
 import { hashBytes, Rng } from "./geom/rng.js";
 import { type Gap, type Mark, type Shape, toShape } from "./geom/shapes.js";
+import { fillEdges } from "./ink/edges.js";
+import { type Ink, type InkStroke, inkBoxes, placeInk } from "./ink/ink.js";
 import { patternMarks } from "./patterns.js";
 import type { Picture } from "./picture/picture.js";
 import { placePictures } from "./picture/place.js";
@@ -52,12 +55,16 @@ export interface QrInput {
   readonly text?: string;
   /** Turns `text` into strokes. Required when `text` is set. */
   readonly strokes?: StrokeSource;
+  /** Strokes drawn exactly where they are given, next to or instead of `text`. */
+  readonly ink?: Ink;
   /** How leftover modules are drawn. Defaults to `doodle`. */
   readonly concept?: Concept;
   /**
    * `"bend"` routes strokes around light modules. `"keep"` leaves strokes in
    * place and cuts a dot where a light module lies under them. `"auto"`, the
-   * default, bends unless too much of the text would move.
+   * default, bends unless too much of the text would move. Ink follows the
+   * same rule up to 0.6 modules wide; a wider line cannot pass between two
+   * centres, so it always stays in place.
    */
   readonly fit?: Fit | "auto";
   /** Filled shapes to place among the modules. */
@@ -173,6 +180,47 @@ async function readText(input: QrInput, size: number, strokeWidth: number): Prom
   return layoutText(lines, size, strokeWidth);
 }
 
+interface Resolved {
+  readonly mode: Fit;
+  readonly bentRatio: number;
+  readonly strokes: readonly (readonly Point[])[];
+}
+
+/** Makes strokes of one width agree with the light modules under them, or leaves them for the gaps. */
+function resolveStrokes(
+  strokes: readonly (readonly Point[])[],
+  width: number,
+  matrix: BitMatrix,
+  fitMode: Fit | "auto",
+): Resolved {
+  const bent = bendText(strokes, width, matrix);
+  const automatic: Fit = bent.bentRatio > AUTO_KEEP_RATIO ? "keep" : "bend";
+  const mode = fitMode === "auto" ? automatic : fitMode;
+  return { mode, bentRatio: bent.bentRatio, strokes: mode === "bend" ? bent.strokes : strokes };
+}
+
+/** Ink as shapes, in the order it was given. */
+function drawInk(ink: readonly InkStroke[], matrix: BitMatrix, fitMode: Fit | "auto"): Shape[] {
+  // Lines of one width belong together: judged alone, a short one would bend or break at random.
+  const modes = new Map<number, Fit>();
+  const modeFor = (width: number): Fit => {
+    if (width > MAX_STROKE_WIDTH) return "keep";
+    const known = modes.get(width);
+    if (known) return known;
+    const alike = ink.filter((stroke) => stroke.width === width).map(({ points }) => points);
+    const { mode } = resolveStrokes(alike, width, matrix, fitMode);
+    modes.set(width, mode);
+    return mode;
+  };
+  return ink.flatMap(({ points, width, group }) => {
+    const mode = modeFor(width);
+    const lines = mode === "bend" ? bendText([points], width, matrix).strokes : [points];
+    return lines
+      .filter((line) => line.length > 0)
+      .map((line) => toShape({ type: "stroke", width, points: line }, "text", group));
+  });
+}
+
 /** Cuts a hole wherever ink sits on the centre of a light module. */
 function cutGaps(matrix: BitMatrix, index: InkIndex): Gap[] {
   const gaps: Gap[] = [];
@@ -204,7 +252,7 @@ function requireInside(marks: readonly Mark[], size: number, concept: Concept): 
 }
 
 /**
- * Builds a drawing: encodes `data`, places text and pictures, picks the
+ * Builds a drawing: encodes `data`, places text, ink and pictures, picks the
  * padding bits that suit them, resolves what still conflicts, and lets the
  * concept draw the rest. The result is checked at every module centre.
  */
@@ -223,16 +271,17 @@ export async function createQr(input: QrInput): Promise<QrResult> {
   const conceptRng = rng.fork();
 
   const placed = await readText(input, size, strokeWidth);
+  const inkStrokes = placeInk(input.ink, layout);
   const pictureAreas = placePictures(
     settings.pictures,
     settings.pictureCount,
     layout,
-    placed.lineBoxes,
+    [...placed.lineBoxes, ...inkBoxes(inkStrokes)],
     pictureRng,
   );
 
   const target = new Target(size);
-  wishForText(target, placed.strokes);
+  wishForText(target, placed.strokes, inkStrokes);
   const pictureMarks = pictureAreas.flat();
   wishForPictures(target, pictureMarks);
   const { matrix, mask } = fit(
@@ -243,20 +292,18 @@ export async function createQr(input: QrInput): Promise<QrResult> {
     fitRng,
   );
 
-  const bent = bendText(placed.strokes, strokeWidth, matrix);
-  const tooMuchBending = bent.bentRatio > AUTO_KEEP_RATIO;
-  const automatic: Fit = tooMuchBending ? "keep" : "bend";
-  const mode = settings.fit === "auto" ? automatic : settings.fit;
-  const textStrokes = mode === "bend" ? bent.strokes : placed.strokes;
+  const words = resolveStrokes(placed.strokes, strokeWidth, matrix, settings.fit);
 
   const patterns: Shape[] = patternMarks(layout).map((mark) => toShape(mark, "module"));
   const pictures: Shape[] = pictureMarks.map((area) => toShape(area, "picture"));
-  const text: Shape[] = textStrokes
+  const text: Shape[] = words.strokes
     .filter((points) => points.length > 0)
     .map((points) => toShape({ type: "stroke", width: strokeWidth, points }, "text"));
+  const ink = drawInk(inkStrokes, matrix, settings.fit);
 
   const index = new InkIndex(size);
-  for (const shape of [...patterns, ...pictures, ...text]) index.add(shape);
+  for (const shape of [...patterns, ...pictures, ...ink, ...text]) index.add(shape);
+  const edges = fillEdges(ink, matrix, index);
 
   const gaps = cutGaps(matrix, index);
 
@@ -272,7 +319,14 @@ export async function createQr(input: QrInput): Promise<QrResult> {
   const drawing: Drawing = {
     size,
     modules: matrix.toBytes(),
-    shapes: [...patterns, ...marks.map((mark) => toShape(mark, "module")), ...pictures, ...text],
+    shapes: [
+      ...patterns,
+      ...marks.map((mark) => toShape(mark, "module")),
+      ...pictures,
+      ...edges,
+      ...ink,
+      ...text,
+    ],
     gaps,
   };
 
@@ -290,7 +344,7 @@ export async function createQr(input: QrInput): Promise<QrResult> {
   const warnings: Warning[] = [];
   if (placed.letterSize > 0 && placed.letterSize < MIN_LETTER_SIZE) warnings.push("TEXT_TOO_SMALL");
   if (inkDensity(placed) > DENSE_LIMIT) warnings.push("STROKES_TOO_DENSE");
-  if (tooMuchBending) warnings.push("TOO_MUCH_BENDING");
+  if (words.bentRatio > AUTO_KEEP_RATIO) warnings.push("TOO_MUCH_BENDING");
 
   return {
     drawing,
@@ -301,8 +355,8 @@ export async function createQr(input: QrInput): Promise<QrResult> {
       level: plan.level,
       mask,
       seed: settings.seed,
-      fit: mode,
-      bentRatio: bent.bentRatio,
+      fit: words.mode,
+      bentRatio: words.bentRatio,
       letterSize: placed.letterSize,
       pictures: pictureAreas.length,
       warnings,

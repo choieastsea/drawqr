@@ -233,6 +233,7 @@ to steer.
 | `data`         | `string \| Uint8Array`       | required           | What the symbol encodes. Strings are stored as UTF-8.         |
 | `text`         | `string`                     | none               | The visible words. Lines are separated with `\n`.             |
 | `strokes`      | `StrokeSource`               | none               | How `text` becomes strokes. Required when `text` is set.      |
+| `ink`          | `Ink`                        | none               | Strokes drawn exactly where you put them. See below.          |
 | `concept`      | `Concept`                    | `concepts.doodle`  | How modules not covered by text or pictures are drawn.        |
 | `fit`          | `"bend" \| "keep" \| "auto"` | `"auto"`           | Bend strokes around light modules, or keep them and cut dots. |
 | `pictures`     | `Picture[]`                  | `[]`               | Filled shapes placed among the modules.                       |
@@ -266,9 +267,46 @@ Problems that cannot be fixed throw a `DrawQrError` with a `code`:
 `INVALID_OPTION`, `CONCEPT_INVALID`. Quality problems are reported as warnings
 and never throw.
 
+#### `ink`: strokes you place yourself
+
+Use `ink` for pen input, a logo, or several pieces of text in different
+places. Unlike `text`, it is never moved or resized to fit.
+
+```ts
+const { drawing } = await createQr({
+  data: payload.url("https://example.com"),
+  ink: {
+    size: 41, // side of the sheet the points were measured on
+    strokes: [
+      {
+        points: [
+          [12, 20],
+          [20, 26],
+          [29, 15],
+        ],
+        width: 1,
+        group: "red",
+      },
+      { points: [[20, 32]], width: 1, group: "blue" }, // one point is a dot
+    ],
+  },
+});
+const svg = toSvg(drawing, { groups: { red: "#a81a16", blue: "#1a4fa3" } });
+```
+
+The sheet covers the symbol without its quiet zone and is scaled to it, so the
+same strokes work however long the data is. Lines up to 0.6 modules wide follow
+`fit`. Wider ones keep their exact path and get a small hole where a light
+module lies under them. A stroke that leaves the symbol or covers one of the four
+corner patterns is refused with `INVALID_OPTION`; move, shrink or cut it
+before you call. The small pattern near the bottom right corner sits 4 to 9
+modules from both edges, so it moves towards the corner as the symbol grows.
+
 ### `toSvg(drawing, colors?): string`
 
-`colors` is `{ text, picture, module, background }`. Each value is a hex colour
+`colors` is `{ text, picture, module, background, groups }`. `groups` maps the
+group names used in `ink` to colours; ink without one takes the `text` colour.
+Each value is a hex colour
 such as `#17130a`; `background` may also be `"none"`. The symbol is always
 surrounded by a quiet zone of four modules. Only numbers and validated colours
 are written into the markup, so the result is safe to insert into a page.

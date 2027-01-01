@@ -7,6 +7,8 @@ export interface Colors {
   readonly module: string;
   /** A hex colour, or `"none"` for a transparent background. */
   readonly background: string;
+  /** Colours for the groups named in `ink`. A group without one is drawn in `text`. */
+  readonly groups?: Readonly<Record<string, string>>;
 }
 
 const DEFAULT_COLORS: Colors = {
@@ -38,6 +40,7 @@ export function resolveColors(colors: Partial<Colors> = {}): Colors {
   parseHex(resolved.picture, "picture");
   parseHex(resolved.module, "module");
   if (resolved.background !== "none") parseHex(resolved.background, "background");
+  for (const [name, value] of Object.entries(resolved.groups ?? {})) parseHex(value, name);
   return resolved;
 }
 
@@ -55,7 +58,7 @@ export interface ColorCheck {
   readonly text: number;
   readonly picture: number;
   readonly module: number;
-  /** The smallest of the three. Scanners struggle below 4.5; aim for 7 or more. */
+  /** The smallest of these and of every colour in `groups`. Scanners struggle below 4.5; aim for 7 or more. */
   readonly lowest: number;
   /** False when the inks are lighter than the background, which many scanners cannot read. */
   readonly darkOnLight: boolean;
@@ -80,5 +83,6 @@ export function checkColors(colors: Partial<Colors> = {}): ColorCheck {
   const text = ratio(resolved.text, "text");
   const picture = ratio(resolved.picture, "picture");
   const module = ratio(resolved.module, "module");
-  return { text, picture, module, lowest: Math.min(text, picture, module), darkOnLight };
+  const groups = Object.entries(resolved.groups ?? {}).map(([name, value]) => ratio(value, name));
+  return { text, picture, module, lowest: Math.min(text, picture, module, ...groups), darkOnLight };
 }
